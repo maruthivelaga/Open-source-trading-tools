@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TradingMonsterAI lot size calculator</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a id="logo" class="logo" target="_blank" rel="noopener"><img src="icons/logo.png" alt="TradingMonsterAI website" height="20"></a>
+    <label class="sr" for="account">Account</label>
+    <select id="account" class="account"></select>
+    <button id="editAccount" class="btn quiet" type="button">Edit</button>
+    <button id="pin" class="btn quiet" type="button" title="Keep the calculator open beside your chart" hidden>Pin to side</button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button role="tab" id="tab-calc" aria-controls="view-calc" aria-selected="true" type="button">Calculator</button>
+    <button role="tab" id="tab-scale" aria-controls="view-scale" aria-selected="false" tabindex="-1" type="button">Scale-In Avg</button>
+    <button role="tab" id="tab-log" aria-controls="view-log" aria-selected="false" tabindex="-1" type="button">Trade Log</button>
+  </nav>
+
+  <main>
+    <!-- Shared by Calculator and Scale-In -->
+    <section id="symbolBar" class="symbols" aria-label="Instrument">
+      <button id="openPicker" class="symbol" type="button"><b id="symName"></b><span id="symDesc"></span><em id="verified" class="verified" hidden>✓ Broker Verified</em></button>
+      <div id="favs" class="chips"></div>
+    </section>
+
+    <!-- CALCULATOR -->
+    <section id="view-calc" role="tabpanel" aria-labelledby="tab-calc">
+      <div class="field paste">
+        <label class="sr" for="paste">Paste a trade idea</label>
+        <input id="paste" type="text" placeholder="Paste a trade idea from Telegram or Discord" autocomplete="off" spellcheck="false">
+        <p id="pasteMsg" class="hint" role="status" hidden></p>
+      </div>
+
+      <div class="field">
+        <div class="labelrow">
+          <span class="label">Stop loss</span>
+          <div class="seg small" role="group" aria-label="How to enter the stop loss">
+            <button type="button" data-mode="price">Prices</button><button type="button" data-mode="pips" id="modePips">Pips</button><button type="button" data-mode="atr">ATR</button>
+          </div>
+        </div>
+        <div class="grid three" data-for="price">
+          <div><label for="entry">Entry</label><input id="entry" data-d="entry" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="sl">Stop loss</label><input id="sl" data-d="sl" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="tp">Take profit</label><input id="tp" data-d="tp" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+        </div>
+        <div class="grid three" data-for="pips">
+          <div><label for="slPips" id="slPipsLabel">Stop (pips)</label><input id="slPips" data-d="slPips" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="tpPips" id="tpPipsLabel">Target (pips)</label><input id="tpPips" data-d="tpPips" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+          <div><label for="entryPips">Entry price</label><input id="entryPips" data-d="entry" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+        </div>
+        <div class="grid four" data-for="atr">
+          <div><label for="atr">ATR value</label><input id="atr" data-d="atr" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="mult">Multiplier</label><input id="mult" data-d="mult" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="tpR">Target (R)</label><input id="tpR" data-d="tpR" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+          <div><label for="entryAtr">Entry price</label><input id="entryAtr" data-d="entry" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+        </div>
+        <div class="chips" id="tps" aria-label="Targets found" hidden></div>
+        <div class="stopinfo">
+          <div class="seg small" id="dirSeg" role="group" aria-label="Direction">
+            <button type="button" data-dir="long">Buy</button><button type="button" data-dir="short">Sell</button>
+          </div>
+          <span id="dirAuto" class="tag"></span>
+          <span id="stopInfo" class="hint"></span>
+        </div>
+      </div>
+
+      <div class="field ratebox" id="rateBox" hidden>
+        <label for="rate" id="rateLabel"></label>
+        <input id="rate" type="text" inputmode="decimal" autocomplete="off">
+        <p class="hint" id="rateHint"></p>
+      </div>
+
+      <div class="field">
+        <div class="labelrow">
+          <label for="risk">Risk on this trade</label>
+          <div class="seg small" role="group" aria-label="Risk type">
+            <button type="button" data-risk="pct">%</button><button type="button" data-risk="money" id="riskMoney">$</button>
+          </div>
+        </div>
+        <div class="riskrow">
+          <input id="risk" type="text" inputmode="decimal" autocomplete="off">
+          <div class="chips" id="pills" aria-label="Quick risk">
+            <button type="button" class="chip" data-pill="0.25">0.25%</button><button type="button" class="chip" data-pill="0.5">0.5%</button><button type="button" class="chip" data-pill="1">1%</button><button type="button" class="chip" data-pill="2">2%</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="field">
+          <label for="balance">Balance <small id="balanceCcy"></small></label>
+          <input id="balance" type="text" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="todayPL">Today's profit or loss</label>
+          <input id="todayPL" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+        </div>
+      </div>
+
+      <div id="checkNudge" class="nudge" hidden>
+        <span id="checkText"></span>
+        <button type="button" class="btn" data-open="calib">Check my broker</button>
+      </div>
+
+      <details id="costs" class="drawer">
+        <summary>Broker costs <span id="costsSum" class="sum"></span></summary>
+        <div class="grid two">
+          <div class="field"><label for="spread" id="spreadLabel">Spread (pips)</label><input id="spread" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+          <div class="field"><label for="commission" id="commLabel">Commission per lot</label><input id="commission" type="text" inputmode="decimal" placeholder="0" autocomplete="off"><p class="hint">Open and close together</p></div>
+        </div>
+        <label class="check"><input id="spreadIncluded" type="checkbox"> My prices already include the spread</label>
+      </details>
+
+      <details id="spec" class="drawer">
+        <summary>Broker settings <span id="specSum" class="sum"></span></summary>
+        <div class="grid three">
+          <div class="field"><label for="contract">Contract size</label><input id="contract" data-s="contract" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="pipSize">Pip size</label><input id="pipSize" data-s="pip" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="lotStep">Lot step</label><input id="lotStep" data-s="step" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="lotMin">Smallest lot</label><input id="lotMin" data-s="min" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="lotMax">Largest lot</label><input id="lotMax" data-s="max" type="text" inputmode="decimal" placeholder="No limit" autocomplete="off"></div>
+        </div>
+        <p class="hint" id="specHint"></p>
+        <div class="row">
+          <button type="button" class="btn" data-open="calib">Work it out from a past trade</button>
+          <button type="button" class="btn quiet" id="specReset">Reset</button>
+        </div>
+      </details>
+
+      <div id="results">
+        <h2>Net profit at target</h2>
+        <div class="targets" id="targets"></div>
+        <dl class="facts" id="facts"></dl>
+        <label class="check share"><input id="shareLots" type="checkbox"> Include lot size when I copy the plan</label>
+        <p class="hint sharehint">Off is more private: lot size and risk % together reveal your balance.</p>
+        <details class="drawer" id="math"><summary>Show the math</summary><ol id="mathList"></ol></details>
+      </div>
+    </section>
+
+    <!-- SCALE-IN -->
+    <section id="view-scale" role="tabpanel" aria-labelledby="tab-scale" hidden>
+      <div class="labelrow">
+        <span class="label">Your planned orders</span>
+        <div class="seg small" role="group" aria-label="Direction">
+          <button type="button" data-sdir="long">Buy</button><button type="button" data-sdir="short">Sell</button>
+        </div>
+      </div>
+      <div class="legs" id="legs"></div>
+      <button type="button" id="addLeg" class="btn quiet">Add order</button>
+      <div class="grid two">
+        <div class="field"><label for="ssl">Stop loss for all</label><input id="ssl" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="stp">Take profit</label><input id="stp" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+      </div>
+      <div class="field ratebox" id="srateBox" hidden>
+        <label for="srate" id="srateLabel"></label>
+        <input id="srate" type="text" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="card">
+        <span class="cardlabel">Average entry</span>
+        <output id="savg" class="big">–</output>
+        <p id="smsg" class="msg" role="status"></p>
+        <dl class="facts" id="sfacts"></dl>
+        <button type="button" id="fit" class="btn primary" hidden></button>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section id="view-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+      <div class="labelrow">
+        <span class="hint" id="logCount"></span>
+        <button type="button" class="btn" id="csv">Export CSV</button>
+      </div>
+      <ul id="logList" class="log"></ul>
+      <p id="logEmpty" class="empty">No trades saved yet. Work out a lot size, then choose <b>Save to log</b>.</p>
+    </section>
+
+    <footer class="foot">
+      <a id="siteLink" target="_blank" rel="noopener" hidden></a>
+      <a id="rateLink" target="_blank" rel="noopener" hidden>Rate this tool</a>
+      <span>Works offline. Your data stays in this browser. Estimates only, not financial advice.</span>
+    </footer>
+  </main>
+
+  <!-- Always-visible answer -->
+  <aside class="dock" id="dock" aria-label="Recommended lot size">
+    <div class="dockmain">
+      <div>
+        <span class="cardlabel" id="lotLabel">Recommended lot size</span>
+        <output id="lots" class="lots" aria-live="polite">–</output>
+      </div>
+      <div class="dockbtns">
+        <button type="button" id="copyLots" class="btn primary">Copy lot size</button>
+        <div class="row"><button type="button" id="copyPlan" class="btn">Copy plan</button><button type="button" id="save" class="btn">Save to log</button></div>
+      </div>
+    </div>
+    <div class="protect" id="protect" hidden><span id="protectText"></span><button type="button" class="btn" id="override"></button></div>
+    <div class="meter" id="meter" aria-hidden="true"><i></i></div>
+    <p id="dockMsg" class="msg" role="status"></p>
+  </aside>
+
+  <!-- Instrument picker -->
+  <dialog id="picker" aria-label="Choose an instrument">
+    <div class="dhead"><input id="search" type="text" placeholder="Search, or type any stock symbol" aria-label="Search instruments" autocomplete="off" spellcheck="false"><button class="btn quiet" data-close type="button">Close</button></div>
+    <div id="pickList" class="picklist"></div>
+  </dialog>
+
+  <!-- Broker calibration -->
+  <dialog id="calib" aria-labelledby="calibTitle">
+    <h2 id="calibTitle">Check my broker</h2>
+    <p class="hint">Brokers use different lot sizes for the same market. Copy three numbers from one closed <b id="calibSym"></b> trade in your history.</p>
+    <div class="grid three">
+      <div class="field"><label for="cLots">Lots</label><input id="cLots" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><label for="cDist">Price distance</label><input id="cDist" type="text" autocomplete="off"></div>
+      <div class="field"><label for="cProfit" id="cProfitLabel">Profit or loss</label><input id="cProfit" type="text" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <p class="hint">Price distance is open minus close. You can also type both prices, like 21000 - 21050. Use the profit before commission and swap.</p>
+    <div class="field" id="cRateBox" hidden><label for="cRate" id="cRateLabel"></label><input id="cRate" type="text" inputmode="decimal" autocomplete="off"></div>
+    <p id="calibMsg" class="msg" role="status"></p>
+    <div class="row end"><button class="btn quiet" data-close type="button">Cancel</button><button class="btn primary" id="calibSave" type="button" disabled>Save to this account</button></div>
+  </dialog>
+
+  <!-- Account -->
+  <dialog id="acct" aria-labelledby="acctTitle">
+    <form id="acctForm" novalidate>
+      <h2 id="acctTitle">Account</h2>
+      <p class="hint" id="acctIntro" hidden>Two quick details and you are ready. You can change them any time.</p>
+      <div class="field"><label for="aRules">Account type</label><select id="aRules"></select><p class="hint" id="aVerified"></p></div>
+      <div class="grid two">
+        <div class="field"><label for="aInitial" id="aInitialLabel">Starting balance</label><input id="aInitial" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="aCcy">Currency</label><select id="aCcy"></select></div>
+      </div>
+      <div class="field" id="aNameBox"><label for="aName">Name</label><input id="aName" type="text" maxlength="40" placeholder="Leave empty to name it for you" autocomplete="off"></div>
+      <details class="drawer" id="aLimits">
+        <summary>Loss limits <span class="sum" id="aLimitsSum"></span></summary>
+        <div class="grid two">
+          <div class="field"><label for="aDaily">Daily loss limit %</label><input id="aDaily" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="aDailyOf">Measured from</label><select id="aDailyOf"><option value="initial">Starting balance</option><option value="start">Today's opening balance</option></select></div>
+          <div class="field"><label for="aMax">Maximum loss %</label><input id="aMax" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="aMaxType">Maximum loss type</label><select id="aMaxType"><option value="none">No limit</option><option value="static">Fixed</option><option value="trailing">Trails your highest balance</option><option value="trailing-lock">Trails, stops at starting balance</option></select></div>
+          <div class="field"><label for="aPeak">Highest end-of-day balance</label><input id="aPeak" type="text" inputmode="decimal" placeholder="Same as balance" autocomplete="off"></div>
+          <div class="field"><label for="aBuffer">Safety buffer %</label><input id="aBuffer" type="text" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <div class="field"><label for="aReset">New trading day starts at</label><select id="aReset"></select></div>
+        <p class="hint">When a limit is close, this share of what is left stays unused, so a bad fill does not break the rule. 5% is a good start for prop accounts.</p>
+      </details>
+      <p id="acctMsg" class="msg bad" role="alert"></p>
+      <div class="row end">
+        <button type="button" class="btn danger" id="acctDelete">Delete account</button>
+        <button type="button" class="btn quiet" data-close id="acctCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="acctSave">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="brand.js"></script>
+  <script src="instruments.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
