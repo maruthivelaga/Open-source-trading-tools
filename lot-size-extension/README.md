@@ -48,7 +48,7 @@ For tradingmonsterai.com, which uses Next.js:
    - **Branch:** `main`
    - **Root Directory:** leave empty
    - **Build Command:** leave empty
-   - **Publish Directory:** `website/site`
+   - **Publish Directory:** `lot-size-extension/website/site`
 3. For your own address, open the site in Render, go to **Settings > Custom Domains**, and add `calc.tradingmonsterai.com`. Then add the DNS record Render shows you.
 4. Once that address works, run `python3 build-website.py https://calc.tradingmonsterai.com/`, commit and push. This tells Google the final address.
 
@@ -88,6 +88,7 @@ Run all tests with `node --test tests/*.test.js`.
 
 ## Good to know
 
+- **Stop loss and target can be set six ways:** prices, pips, points, % of price, amount of money, or ATR. Points follow MetaTrader: 10 points = 1 pip on forex and gold.
 - **Prop firm rules change.** Only the FTMO presets were read from the firm's own page (27 December 2026). Recheck them before each release and update `verified` in `instruments.js`.
 - **Default exchange rates get old.** They keep the tool working offline and are shown as estimates until the user types a rate. Before each release, update `DEFAULT_RATES` in `instruments.js`.
 - **Risk % is a share of the balance at the start of the day**, not of the balance after today's profit or loss.

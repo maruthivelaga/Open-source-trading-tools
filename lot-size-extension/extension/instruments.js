@@ -4,6 +4,7 @@
  * contract = units per 1.0 lot, so a price move of 1.00 is worth `contract`
  *            in the quote currency for 1.0 lot.
  * pip      = the price move the trader calls "1 pip" or "1 point".
+ * point    = 1 point as MetaTrader counts it (0.00001 for EURUSD, 0.01 for gold). Same as pip when left out.
  * varies   = brokers disagree on this contract size, so ask the user to check it.
  */
 (function (root) {
@@ -61,12 +62,12 @@
     const jpy = quote === 'JPY';
     const inr = quote === 'INR';
     add(s, CURRENCIES[base].name + ' / ' + CURRENCIES[quote].name, 'Forex', {
-      base, quote, contract: 100000, pip: jpy || inr ? 0.01 : 0.0001, digits: jpy ? 3 : inr ? 4 : 5, pipName: 'pips'
+      base, quote, contract: 100000, pip: jpy || inr ? 0.01 : 0.0001, point: jpy ? 0.001 : inr ? 0.0001 : 0.00001, digits: jpy ? 3 : inr ? 4 : 5, pipName: 'pips'
     });
   });
 
-  add('XAUUSD', 'Gold', 'Metals', { contract: 100, pip: 0.1, pipName: 'pips', varies: true });
-  add('XAGUSD', 'Silver', 'Metals', { contract: 5000, pip: 0.01, digits: 3, pipName: 'pips', varies: true });
+  add('XAUUSD', 'Gold', 'Metals', { contract: 100, pip: 0.1, point: 0.01, pipName: 'pips', varies: true });
+  add('XAGUSD', 'Silver', 'Metals', { contract: 5000, pip: 0.01, point: 0.001, digits: 3, pipName: 'pips', varies: true });
 
   add('US100', 'NAS100, USTEC, Nasdaq 100', 'Indices', { varies: true });
   add('US30', 'Dow Jones 30 (DJ30, WS30)', 'Indices', { varies: true });
@@ -113,7 +114,7 @@
   };
 
   const customInstrument = (sym, quote) => ({
-    sym, name: 'Added by you', group: 'Stocks', base: null, quote, contract: 1, pip: 0.01, digits: 2,
+    sym, name: 'Added by you', group: 'Stocks', base: null, quote, contract: 1, pip: 0.01, point: 1, digits: 2,
     step: 1, min: 1, unit: 'shares', pipName: 'cents', varies: false, custom: true
   });
 

@@ -43,7 +43,7 @@ test('garbage in any field never crashes or gives a false size', () => {
   for (let i = 0; i < 100000; i++) {
     const j = () => pick(junk);
     const o = { inst: { ...pick(SYMS), contract: pick([100, NaN, 0, -1]), max: pick([undefined, 50, NaN, 0]) }, acct: pick(CCY), account: { balance: j(), todayPL: j(), initial: j(), dailyPct: j(), dailyOf: pick(['start', 'initial']), maxPct: j(), maxType: pick(['none', 'static', 'trailing']), buffer: j(), peak: j() },
-      riskMode: pick(['pct', 'money']), risk: j(), mode: pick(['price', 'pips', 'atr']), draft: { dir: pick(['long', 'short']), entry: j(), sl: j(), tp: j(), slPips: j(), tpPips: j(), atr: j(), mult: j(), tpR: j() }, spread: j(), commission: j(), rates: pick([RATES, {}, { USDJPY: { v: 'x' } }]), override: rnd() < 0.3 };
+      riskMode: pick(['pct', 'money']), risk: j(), mode: pick(['price', 'pips', 'points', 'pct', 'amount', 'atr']), draft: { dir: pick(['long', 'short']), entry: j(), sl: j(), tp: j(), slPips: j(), tpPips: j(), slPts: j(), tpPts: j(), slPct: j(), tpPct: j(), lotsAmt: j(), slAmt: j(), tpAmt: j(), atr: j(), mult: j(), tpR: j() }, spread: j(), commission: j(), rates: pick([RATES, {}, { USDJPY: { v: 'x' } }]), override: rnd() < 0.3 };
     const r = E.plan(o);
     if (r.ok) assert.ok(Number.isFinite(r.lots) && r.lots > 0 && Number.isFinite(r.risk) && r.risk > 0 && r.risk <= r.budget * (1 + 1e-6)); else assert.equal(r.lots, 0);
     const s = E.scaleIn({ inst: pick(SYMS), acct: pick(CCY), equity: E.num(j()), dir: pick(['long', 'short']), legs: [{ price: j(), lots: j() }, { price: j(), lots: j() }], sl: j(), tp: j(), spread: j(), commission: j(), rates: RATES });

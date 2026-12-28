@@ -172,7 +172,11 @@
     $$('[data-for]').forEach((n) => (n.hidden = n.dataset.for !== state.mode));
     $$('[data-d]').forEach((n) => { if (n !== document.activeElement) n.value = d[n.dataset.d] || ''; });
     const cap = inst.pipName[0].toUpperCase() + inst.pipName.slice(1);
-    setText('modePips', cap);
+    setText('modePips', inst.pipName === 'points' ? 'Pips' : cap); // indices and crypto: 1 pip = 1 point
+    setText('lotsAmtLabel', inst.unit === 'lots' ? 'Lot size' : 'Shares');
+    setText('slAmtLabel', 'Max loss (' + sym + ')');
+    setText('tpAmtLabel', 'Profit (' + sym + ')');
+    $('riskBox').hidden = state.mode === 'amount'; // there, the loss amount is the risk
     setText('slPipsLabel', 'Stop (' + inst.pipName + ')');
     setText('tpPipsLabel', 'Target (' + inst.pipName + ')');
     setText('spreadLabel', 'Spread (' + inst.pipName + ')');
@@ -206,6 +210,7 @@
   /* ================= Calculator output ================= */
 
   let last = null;
+  const ENTRY_BOX = { price: 'entry', pips: 'entryPips', points: 'entryPts', pct: 'entryPct', amount: 'entryAmt', atr: 'entryAtr' };
 
   function request() {
     const a = account(), c = costs();
@@ -245,7 +250,8 @@
     if (knowDir) { setText('dirAuto', r.dir > 0 ? 'Buy' : 'Sell'); $('dirAuto').className = 'tag ' + (r.dir > 0 ? 'long' : 'short'); }
     const parts = [];
     if (r.slDist) {
-      parts.push(pips(r.slPips, inst) + ' away, a price move of ' + plain(r.slDist, inst.digits + 1));
+      const far = state.mode === 'points' ? plain(r.slDist / (inst.point || inst.pip), 1) + ' points' : pips(r.slPips, inst);
+      parts.push(far + ' away, a price move of ' + plain(r.slDist, inst.digits + 1));
       if (state.mode !== 'price' && E.pos(r.slPrice)) parts.push('stop at ' + price(r.slPrice, inst));
     }
     setText('stopInfo', parts.join('. '));
@@ -285,7 +291,7 @@
     const tone = !r.ok ? '' : r.riskPct > 2.005 ? 'red' : r.riskPct >= 1.005 ? 'amber' : 'green';
     $('meter').className = 'meter ' + tone;
     $('meter').firstElementChild.style.width = r.ok ? Math.min(100, (r.riskPct / 3) * 100) + '%' : '0';
-    const input = r.field === 'entry' ? { price: 'entry', pips: 'entryPips', atr: 'entryAtr' }[state.mode] : r.field;
+    const input = r.field === 'entry' ? ENTRY_BOX[state.mode] : r.field;
     const quiet = !r.stopTrading && !r.minLoss && !r.invalid; // an empty field is a prompt, not an error
     $$('main input.bad').forEach((n) => n.classList.remove('bad'));
     if (!r.ok) {
@@ -355,7 +361,7 @@
 
     const u = unit(inst, 1);
     const m = [];
-    m.push('Risk allowed: ' + (a.riskMode === 'pct' ? pct(num(a.risk)) + ' of ' + money(L.balance) + ' = ' : '') + money(r.planned) + (r.cappedBy ? ', lowered to ' + money(r.budget) + ' by your loss limit' : ''));
+    m.push(state.mode === 'amount' ? 'Most you want to lose: ' + money(r.planned) + (r.cappedBy ? ', lowered to ' + money(r.budget) + ' by your loss limit' : '') : 'Risk allowed: ' + (a.riskMode === 'pct' ? pct(num(a.risk)) + ' of ' + money(L.balance) + ' = ' : '') + money(r.planned) + (r.cappedBy ? ', lowered to ' + money(r.budget) + ' by your loss limit' : ''));
     if (r.fxRate !== 1) m.push('1 ' + inst.quote + ' = ' + plain(r.fxRate, 6) + ' ' + a.currency + (r.estimated ? ' (estimate)' : ''));
     m.push('Stop loss costs per ' + u + ': ' + plain(r.slDist, 6) + ' × ' + plain(inst.contract) + (r.fxRate !== 1 ? ' × ' + plain(r.fxRate, 6) : '') + ' = ' + money(r.stopPerLot));
     m.push('Add spread ' + money(r.spreadPerLot) + ' and commission ' + money(r.commission) + ' = ' + money(r.lossPerLot) + ' per ' + u);
@@ -542,6 +548,22 @@
 
   /* ================= Actions ================= */
 
+  // Shows the same trade in the newly chosen unit, so nothing has to be typed twice.
+  function convertDraft(mode) {
+    const r = last, d = draft();
+    if (!r || !r.slDist || r.invalid || mode === 'atr') return;
+    const inst = r.inst, tp = r.tp, short = (v, n) => String(Number(v.toFixed(n)));
+    const hasEntry = E.pos(r.entry);
+    d.dir = r.dir > 0 ? 'long' : 'short';
+    d.stated = null;
+    if (mode === 'pips') { d.slPips = short(r.slPips, 2); d.tpPips = tp ? short(tp.dist / inst.pip, 2) : ''; }
+    if (mode === 'points') { const p = inst.point || inst.pip; d.slPts = short(r.slDist / p, 2); d.tpPts = tp ? short(tp.dist / p, 2) : ''; }
+    // Rounded down: rounding up by a hair could cost a whole lot step.
+    if (mode === 'pct' && hasEntry) { d.slPct = short(Math.floor((r.slDist / r.entry) * 1e7 + 1e-6) / 1e5, 5); d.tpPct = tp ? short((tp.dist / r.entry) * 100, 5) : ''; }
+    if (mode === 'price' && hasEntry) { d.sl = short(r.slPrice, inst.digits + 1); d.tp = tp ? short(tp.price, inst.digits + 1) : ''; if (!(d.tps || []).includes(num(d.tp))) d.tps = []; }
+    if (mode === 'amount' && r.ok) { d.lotsAmt = lotText(r.lots, inst); d.slAmt = short(r.risk, 2); d.tpAmt = tp && tp.net > 0 ? short(tp.net, 2) : ''; }
+  }
+
   function setSymbol(sym) { state.symbol = sym; $('paste').value = ''; $('legs').replaceChildren(); setPasteMsg(''); store.save(); fill(); }
 
   function setPasteMsg(text) { setText('pasteMsg', text); $('pasteMsg').hidden = !text; }
@@ -554,18 +576,20 @@
     if (!s.isTrade) { store.save(); fill(); return setPasteMsg('Switched to ' + s.sym + '. No prices found in this text.'); }
 
     const inst = instrument(), d = draft(), str = (v) => (v ? String(v) : '');
-    Object.assign(d, { entry: str(s.entry), sl: '', tp: '', slPips: '', tpPips: '', tps: s.tps, stated: s.dir });
+    Object.assign(d, { entry: str(s.entry), sl: '', tp: '', slPips: '', tpPips: '', slPts: '', tpPts: '', tps: s.tps, stated: s.dir });
     if (s.dir) d.dir = s.dir;
+    const size = (u) => (u === 'points' ? inst.point || inst.pip : inst.pip);
     if (s.slPips) {
-      state.mode = 'pips';
-      d.slPips = String(s.slPips);
-      if (s.tpPips) d.tpPips = String(s.tpPips);
-      else if (s.tp && s.entry) d.tpPips = String(Number((Math.abs(s.tp - s.entry) / inst.pip).toFixed(1)));
+      state.mode = s.slUnit;
+      const [slKey, tpKey] = s.slUnit === 'points' ? ['slPts', 'tpPts'] : ['slPips', 'tpPips'];
+      const tpDist = s.tpPips ? s.tpPips * size(s.tpUnit) : s.tp && s.entry ? Math.abs(s.tp - s.entry) : 0;
+      d[slKey] = String(s.slPips);
+      if (tpDist) d[tpKey] = String(Number((tpDist / size(s.slUnit)).toFixed(1)));
     } else {
       state.mode = 'price';
       d.sl = str(s.sl);
       d.tp = str(s.tp);
-      if (!s.tp && s.tpPips && s.entry && s.sl) d.tp = (s.entry + (s.sl < s.entry ? 1 : -1) * s.tpPips * inst.pip).toFixed(inst.digits);
+      if (!s.tp && s.tpPips && s.entry && s.sl) d.tp = (s.entry + (s.sl < s.entry ? 1 : -1) * s.tpPips * size(s.tpUnit)).toFixed(inst.digits);
     }
     store.save(); fill();
 
@@ -573,6 +597,7 @@
     const notes = [];
     if (s.conflict || (s.entry && s.entry === s.sl)) notes.push('Filled in, but the stop loss looks wrong.');
     if (s.zone) notes.push('Entry zone ' + s.zone.join('–') + ': using ' + s.entry + ', the end with more risk.');
+    if (s.slUnit === 'points' && inst.point && inst.point !== inst.pip) notes.push('Read as points: 1 point = ' + inst.point + '. Choose Pips if they meant pips.');
     if (s.tps.length > 1) notes.push(s.tps.length + ' targets found, using TP1.');
     if (s.unclear.length) notes.push('Not sure if ' + s.unclear.join(' and ') + ' is a price or pips. Please type it in.');
     if (missing.length) notes.push('Not found: ' + missing.join(', ') + '.');
@@ -764,9 +789,7 @@
       store.save(); fill();
     }));
     $$('[data-mode]').forEach((b) => (b.onclick = () => {
-      const d = draft();
-      // Carry the stop across when moving from prices to pips.
-      if (state.mode === 'price' && b.dataset.mode === 'pips' && last && last.slPips && !d.slPips) { d.slPips = String(Number(last.slPips.toFixed(1))); d.dir = last.dir > 0 ? 'long' : 'short'; }
+      if (state.mode !== b.dataset.mode) convertDraft(b.dataset.mode);
       state.mode = b.dataset.mode; store.save(); fill();
     }));
     $$('[data-dir]').forEach((b) => (b.onclick = () => { draft().dir = b.dataset.dir; store.save(); compute(); }));

@@ -90,8 +90,8 @@
   /* ---------- Trade plan ---------- */
 
   /*
-   * o = { inst, acct, account, riskMode:'pct'|'money', risk, mode:'price'|'pips'|'atr',
-   *       draft:{dir,entry,sl,tp,slPips,tpPips,atr,mult,tpR}, spread, spreadIncluded, commission, rates,
+   * o = { inst, acct, account, riskMode:'pct'|'money', risk, mode:'price'|'pips'|'points'|'pct'|'amount'|'atr',
+   *       draft:{dir,entry,sl,tp,slPips,tpPips,slPts,tpPts,slPct,tpPct,lotsAmt,slAmt,tpAmt,atr,mult,tpR}, spread, spreadIncluded, commission, rates,
    *       override: true to ignore the account limits for this trade }
    */
   function plan(o) {
@@ -101,14 +101,19 @@
     const fail = (problem, field, extra) => Object.assign(res, { problem, field }, extra);
 
     if (!pos(lim.balance)) return fail('Enter your account balance.', 'balance');
-    const riskVal = num(o.risk);
-    if (!pos(riskVal)) return fail('Enter how much you want to risk.', 'risk');
+    // In amount mode the loss amount is the risk, so the risk setting is not used.
+    const byAmount = o.mode === 'amount';
+    const riskVal = num(byAmount ? d.slAmt : o.risk);
+    if (!byAmount && !pos(riskVal)) return fail('Enter how much you want to risk.', 'risk');
     if (!pos(lim.equity)) return fail("Today's loss is bigger than your balance.", 'todayPL');
     if (!pos(inst.contract) || !pos(inst.pip) || !pos(inst.step) || !pos(inst.min)) return fail('Check the broker settings for ' + inst.sym + '.', 'contract', { invalid: true });
     if (pos(inst.max) && inst.max < inst.min) return fail('In broker settings, the largest lot is smaller than the smallest lot.', 'lotMax', { invalid: true });
 
     /* Stop distance and direction */
     const entry = num(d.entry);
+    const point = inst.point || inst.pip;
+    const spreadDist = o.spreadIncluded ? 0 : nonNeg(num(o.spread)) * inst.pip;
+    const commission = nonNeg(num(o.commission));
     let dir = d.dir === 'short' ? -1 : 1;
     let slDist;
     let slPrice = NaN;
@@ -127,6 +132,28 @@
       if (o.mode === 'pips') {
         if (!pos(num(d.slPips))) return fail('Enter your stop distance in ' + inst.pipName + '.', 'slPips');
         slDist = num(d.slPips) * inst.pip;
+      } else if (o.mode === 'points') {
+        if (!pos(num(d.slPts))) return fail('Enter your stop distance in points.', 'slPts');
+        slDist = num(d.slPts) * point;
+      } else if (o.mode === 'pct') {
+        if (!pos(num(d.slPct))) return fail('Enter how far away your stop is, as a % of the price.', 'slPct');
+        if (!pos(entry)) return fail('Enter your entry price. The % is measured from it.', 'entry');
+        slDist = (entry * num(d.slPct)) / 100;
+      } else if (byAmount) {
+        const size = num(d.lotsAmt);
+        if (!pos(size)) return fail('Enter the ' + (inst.unit === 'lots' ? 'lot size' : 'number of shares') + ' you want to trade.', 'lotsAmt');
+        if (size < inst.min - 1e-12) return fail('The smallest size you can trade is ' + inst.min + '.', 'lotsAmt', { invalid: true });
+        if (Math.abs(size / inst.step - Math.round(size / inst.step)) > 1e-6) return fail('Sizes must go up in steps of ' + inst.step + '.', 'lotsAmt', { invalid: true });
+        if (pos(inst.max) && size > inst.max) return fail('Your broker allows ' + inst.max + ' per order.', 'lotsAmt', { invalid: true });
+        if (!pos(riskVal)) return fail('Enter the most you want to lose.', 'slAmt');
+        const c = fx(inst, acct, entry, rates);
+        if (c.needs) return fail(c.needs === 'price' ? 'Enter the ' + inst.sym + ' price.' : 'Enter the ' + c.needs + ' rate.', c.needs === 'price' ? 'entry' : 'rate', { needs: c.needs });
+        const perLot = riskVal / size - commission; // what the price move may cost per lot
+        // USDJPY on a USD account converts at the stop price itself, so solve for it.
+        slDist = inst.base === acct && pos(entry)
+          ? (perLot * entry - spreadDist * inst.contract) / (inst.contract + dir * perLot)
+          : perLot / (inst.contract * c.rate) - spreadDist;
+        if (!pos(slDist)) return fail('Spread and commission already cost that much. Use a bigger amount or a smaller size.', 'slAmt', { invalid: true });
       } else {
         if (!pos(num(d.atr))) return fail('Enter the ATR value shown on your chart.', 'atr');
         if (!pos(num(d.mult))) return fail('Enter an ATR multiplier, for example 1.5.', 'mult');
@@ -134,7 +161,7 @@
       }
       if (pos(entry)) {
         slPrice = entry - dir * slDist;
-        if (slPrice <= 0) return fail('That stop is further away than the price itself.', o.mode === 'pips' ? 'slPips' : 'atr');
+        if (slPrice <= 0) return fail('That stop is further away than the price itself.', { pips: 'slPips', points: 'slPts', pct: 'slPct', amount: 'slAmt' }[o.mode] || 'atr', { invalid: true });
       }
     }
     Object.assign(res, { dir, entry, slDist, slPrice, slPips: slDist / inst.pip });
@@ -144,15 +171,13 @@
     if (conv.needs === 'price') return fail('Enter the ' + inst.sym + ' price. It is needed to convert ' + inst.quote + ' to ' + acct + '.', 'entry', { needs: 'price' });
     if (conv.needs) return fail('Enter the ' + conv.needs + ' rate. It is needed to convert ' + inst.quote + ' to ' + acct + '.', 'rate', { needs: conv.needs });
     const value = (price) => inst.contract * fx(inst, acct, price, rates).rate; // money per 1.00 move per lot
-    const spreadDist = o.spreadIncluded ? 0 : nonNeg(num(o.spread)) * inst.pip;
-    const commission = nonNeg(num(o.commission));
     const v = value(slPrice);
     const stopPerLot = slDist * v;
     const spreadPerLot = spreadDist * v;
     const lossPerLot = stopPerLot + spreadPerLot + commission;
 
     /* Budget: planned risk, unless an account limit is tighter */
-    const planned = o.riskMode === 'money' ? riskVal : (lim.balance * riskVal) / 100;
+    const planned = byAmount || o.riskMode === 'money' ? riskVal : (lim.balance * riskVal) / 100;
     const buffer = Math.min(90, nonNeg(num(o.account.buffer))) / 100;
     let budget = planned;
     let cappedBy = null;
@@ -196,7 +221,7 @@
       excess: lim.tightest ? Math.max(0, risk - Math.max(0, lim.tightest.left)) : 0,
       riskPct: (risk / lim.balance) * 100,
       targets: [1, 2, 3].map((k) => target(k * slDist)),
-      streakEquity: o.riskMode === 'money' ? lim.equity - 3 * risk : lim.equity * Math.pow(1 - risk / lim.balance, 3),
+      streakEquity: byAmount || o.riskMode === 'money' ? lim.equity - 3 * risk : lim.equity * Math.pow(1 - risk / lim.balance, 3),
       dailyUsedPct: lim.daily ? (risk / lim.daily.amount) * 100 : null,
       lossesLeft: lim.tightest ? Math.max(0, Math.floor(lim.tightest.left / risk + 1e-9)) : null,
       breakEven: pos(entry) ? entry + dir * (spreadDist + commission / value(entry)) : NaN,
@@ -209,8 +234,17 @@
       tpDist = (num(d.tp) - entry) * dir;
       if (tpDist <= 0) { res.notes.push({ field: 'tp', text: 'Take profit is on the wrong side of your entry.' }); tpDist = NaN; }
     } else if (o.mode === 'pips' && pos(num(d.tpPips))) tpDist = num(d.tpPips) * inst.pip;
-    else if (o.mode === 'atr' && pos(num(d.tpR))) tpDist = num(d.tpR) * slDist;
+    else if (o.mode === 'points' && pos(num(d.tpPts))) tpDist = num(d.tpPts) * point;
+    else if (o.mode === 'pct' && pos(num(d.tpPct))) tpDist = (entry * num(d.tpPct)) / 100;
+    else if (byAmount && pos(num(d.tpAmt))) {
+      const perLot = num(d.tpAmt) / num(d.lotsAmt) + commission; // profit wanted after costs
+      if (inst.base === acct && pos(entry)) {
+        const room = inst.contract - dir * perLot;
+        tpDist = room > 0 ? (perLot * entry + spreadDist * inst.contract) / room : NaN;
+      } else tpDist = perLot / value(entry) + spreadDist;
+    } else if (o.mode === 'atr' && pos(num(d.tpR))) tpDist = num(d.tpR) * slDist;
     res.tp = pos(tpDist) ? target(tpDist) : null;
+    if (!res.tp && ['points', 'pct', 'amount', 'pips'].includes(o.mode) && pos(num(d[{ pips: 'tpPips', points: 'tpPts', pct: 'tpPct', amount: 'tpAmt' }[o.mode]]))) res.notes.push({ field: { pips: 'tpPips', points: 'tpPts', pct: 'tpPct', amount: 'tpAmt' }[o.mode], text: 'That target is further than the price can fall.' });
     return res;
   }
 
@@ -311,7 +345,7 @@
    * out.unclear = labels whose number could not be a price for this trade
    */
   function parseSignal(input, known, aliases) {
-    const out = { sym: null, dir: null, entry: null, zone: null, sl: null, tp: null, tps: [], slPips: null, tpPips: null, unclear: [] };
+    const out = { sym: null, dir: null, entry: null, zone: null, sl: null, tp: null, tps: [], slPips: null, tpPips: null, slUnit: 'pips', tpUnit: 'pips', unclear: [] };
     const lookup = (w) => (known[w] ? w : aliases[w] || null);
     const val = (s) => num(s);
 
@@ -355,14 +389,14 @@
     /* Stop loss: first one wins */
     const sl = t.match(new RegExp('\\b(?:STOP\\s*-?\\s*LOSS|SL|STOP)' + GAP + '(' + PRICE + ')' + UNIT));
     let rawSl = NaN, slIsPips = false;
-    if (sl) { rawSl = val(sl[1]); slIsPips = !!sl[2]; t = t.replace(sl[0], ' ; '); }
+    if (sl) { rawSl = val(sl[1]); slIsPips = !!sl[2]; if (sl[2] && !/^PIP/.test(sl[2])) out.slUnit = 'points'; t = t.replace(sl[0], ' ; '); }
 
     /* Take profits: "TP1 2660 TP2 2675", "TP 2660/2675", "TARGETS: 2660, 2675" */
     const rawTps = [];
     let tpIsPips = false;
     const TP = new RegExp('\\b(?:TAKE\\s*-?\\s*PROFITS?|TARGETS?|TPS?)(?:\\s?[1-9](?=\\s*[^0-9.,\\s]|\\s+\\d))?' + GAP + '(' + PRICE + '(?:[ \\t]*(?:[,/|&+-]|–|—|AND\\b)?[ \\t]*' + PRICE + ')*)' + UNIT, 'g');
     t = t.replace(TP, (all, list, u) => {
-      if (u) tpIsPips = true;
+      if (u) { tpIsPips = true; if (!/^PIP/.test(u)) out.tpUnit = 'points'; }
       (list.match(new RegExp(PRICE, 'g')) || []).forEach((x) => rawTps.push(val(x)));
       return ' ; ';
     });

@@ -95,6 +95,8 @@ main > section { display: flex; flex-direction: column; gap: 9px; }
 
 .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 2px; }
 .seg button { min-height: 24px; min-width: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.seg.wide { display: flex; margin-bottom: 6px; }
+.seg.wide button { flex: 1 1 auto; min-width: 0; padding: 0 4px; }
 .seg button:hover { color: var(--text); }
 .seg button.on { background: var(--raise); color: var(--text); font-weight: 600; }
 .stopinfo { display: flex; align-items: center; gap: 8px; margin-top: 5px; min-height: 18px; }

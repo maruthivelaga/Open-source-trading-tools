@@ -48,11 +48,8 @@
       </div>
 
       <div class="field">
-        <div class="labelrow">
-          <span class="label">Stop loss</span>
-          <div class="seg small" role="group" aria-label="How to enter the stop loss">
-            <button type="button" data-mode="price">Prices</button><button type="button" data-mode="pips" id="modePips">Pips</button><button type="button" data-mode="atr">ATR</button>
-          </div>
+        <div class="seg wide" role="group" aria-label="Set stop loss and target by">
+          <button type="button" data-mode="price">Prices</button><button type="button" data-mode="pips" id="modePips">Pips</button><button type="button" data-mode="points">Points</button><button type="button" data-mode="pct" aria-label="Percent of price">%</button><button type="button" data-mode="amount">Amount</button><button type="button" data-mode="atr">ATR</button>
         </div>
         <div class="grid three" data-for="price">
           <div><label for="entry">Entry</label><input id="entry" data-d="entry" type="text" inputmode="decimal" autocomplete="off"></div>
@@ -63,6 +60,22 @@
           <div><label for="slPips" id="slPipsLabel">Stop (pips)</label><input id="slPips" data-d="slPips" type="text" inputmode="decimal" autocomplete="off"></div>
           <div><label for="tpPips" id="tpPipsLabel">Target (pips)</label><input id="tpPips" data-d="tpPips" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
           <div><label for="entryPips">Entry price</label><input id="entryPips" data-d="entry" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+        </div>
+        <div class="grid three" data-for="points">
+          <div><label for="slPts" id="slPtsLabel">Stop (points)</label><input id="slPts" data-d="slPts" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="tpPts" id="tpPtsLabel">Target (points)</label><input id="tpPts" data-d="tpPts" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+          <div><label for="entryPts" id="entryPtsLabel">Entry price</label><input id="entryPts" data-d="entry" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+        </div>
+        <div class="grid three" data-for="pct">
+          <div><label for="slPct" id="slPctLabel">Stop (% of price)</label><input id="slPct" data-d="slPct" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="tpPct" id="tpPctLabel">Target (%)</label><input id="tpPct" data-d="tpPct" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+          <div><label for="entryPct" id="entryPctLabel">Entry price</label><input id="entryPct" data-d="entry" type="text" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <div class="grid four" data-for="amount">
+          <div><label for="lotsAmt" id="lotsAmtLabel">Lot size</label><input id="lotsAmt" data-d="lotsAmt" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="slAmt" id="slAmtLabel">Max loss</label><input id="slAmt" data-d="slAmt" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div><label for="tpAmt" id="tpAmtLabel">Profit goal</label><input id="tpAmt" data-d="tpAmt" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
+          <div><label for="entryAmt" id="entryAmtLabel">Entry price</label><input id="entryAmt" data-d="entry" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"></div>
         </div>
         <div class="grid four" data-for="atr">
           <div><label for="atr">ATR value</label><input id="atr" data-d="atr" type="text" inputmode="decimal" autocomplete="off"></div>
@@ -86,7 +99,7 @@
         <p class="hint" id="rateHint"></p>
       </div>
 
-      <div class="field">
+      <div class="field" id="riskBox">
         <div class="labelrow">
           <label for="risk">Risk on this trade</label>
           <div class="seg small" role="group" aria-label="Risk type">
