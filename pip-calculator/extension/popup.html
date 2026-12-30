@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pip Calculator</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a id="logo" class="logo" target="_blank" rel="noopener"><img src="icons/logo.png" alt="TradingMonsterAI website" height="20"></a>
+    <b class="title">Pip Calculator</b>
+    <button id="pin" class="btn quiet" type="button" title="Keep this open beside your chart" hidden>Pin to side</button>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="grid trade">
+        <div><label for="sym">Market</label><select id="sym"></select></div>
+        <div><label for="lots">Lots</label><input id="lots" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="acct">Account</label><select id="acct"></select></div>
+      </div>
+      <div class="quick" id="quick"><button type="button" class="btn" data-lots="0.01">0.01</button><button type="button" class="btn" data-lots="0.1">0.10</button><button type="button" class="btn" data-lots="0.5">0.50</button><button type="button" class="btn" data-lots="1">1.00</button><button type="button" class="btn" data-lots="5">5.00</button></div>
+    </section>
+
+    <section class="ask" id="ask" hidden>
+      <b id="askTitle"></b><span id="askText"></span>
+      <div class="seg" id="sizes" role="group" aria-label="Size of 1 pip"></div>
+    </section>
+
+    <section class="card hero" aria-live="polite">
+      <span class="lead" id="lead"></span>
+      <strong id="value"></strong>
+      <p class="price" id="price" aria-hidden="true"></p>
+      <p class="hint" id="priceNote"></p>
+      <dl class="moves" id="moves"></dl>
+      <p id="trust" class="warn"></p>
+      <div id="rateBox" hidden><div class="grid two"><div><label for="rate" id="rateLabel">Exchange rate</label><input id="rate" type="text" inputmode="decimal" autocomplete="off"></div><p class="hint" id="rateNote"></p></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Count pips between two prices</h2>
+      <div class="seg wide" role="group" aria-label="Direction"><button type="button" data-dir="1">Buy</button><button type="button" data-dir="-1">Sell</button></div>
+      <div class="grid two">
+        <div><label for="from">Entry price</label><input id="from" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="to">Exit price</label><input id="to" type="text" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div class="answer" id="count" role="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>Pips to money, or money to pips</h2>
+      <div class="equal">
+        <div><label for="pipsIn" id="pipsLabel">Pips</label><input id="pipsIn" type="text" inputmode="decimal" autocomplete="off"></div>
+        <span>=</span>
+        <div><label for="moneyIn" id="moneyLabel"></label><input id="moneyIn" type="text" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <p class="hint" id="equalNote">Type in either box.</p>
+    </section>
+
+    <section class="card">
+      <h2 id="tableTitle"></h2>
+      <table id="table"></table>
+    </section>
+
+    <div class="row fill"><button type="button" class="btn primary" id="copy">Copy result</button></div>
+
+    <details class="drawer" id="broker">
+      <summary>Check my broker <span class="sum" id="brokerSum"></span></summary>
+      <p class="hint">Brokers use different lot sizes for gold, indices, oil and crypto. One closed trade shows yours. Use the profit or loss without commission and swap.</p>
+      <div class="grid two">
+        <div><label for="bLots">Lots traded</label><input id="bLots" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="bMoney" id="bMoneyLabel"></label><input id="bMoney" type="text" inputmode="text" autocomplete="off"></div>
+        <div><label for="bFrom">Entry price</label><input id="bFrom" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="bTo">Exit price</label><input id="bTo" type="text" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <p id="bMsg" class="msg" role="status"></p>
+      <div class="row"><button type="button" class="btn primary" id="bSave" hidden></button></div>
+      <div class="grid two gap"><div><label for="contract" id="contractLabel">Units in 1 lot</label><input id="contract" type="text" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="row"><button type="button" class="btn quiet" id="bReset" hidden>Use the standard size again</button></div>
+    </details>
+
+    <details class="drawer" id="allBox">
+      <summary>Pip value of every market</summary>
+      <p class="hint" id="allNote"></p>
+      <table id="all"></table>
+    </details>
+
+    <footer class="foot">
+      <a id="siteLink" target="_blank" rel="noopener" hidden></a>
+      <span>Works offline. Spread, commission and swap are not included. Check pip and lot sizes in your broker's contract details. For education only, not financial advice.</span>
+    </footer>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="brand.js"></script>
+  <script src="instruments.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

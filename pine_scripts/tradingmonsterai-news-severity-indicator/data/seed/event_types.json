@@ -1,0 +1,12 @@
+{
+  "CPI":     {"name": "CPI",             "tier": 3, "currency": "USD", "agency": "BLS",    "buffer_before_min": 5, "buffer_after_min": 5},
+  "NFP":     {"name": "NFP",             "tier": 3, "currency": "USD", "agency": "BLS",    "buffer_before_min": 5, "buffer_after_min": 5},
+  "FOMC":    {"name": "FOMC Decision",   "tier": 3, "currency": "USD", "agency": "Federal Reserve", "buffer_before_min": 5, "buffer_after_min": 5},
+  "PCE":     {"name": "PCE",             "tier": 3, "currency": "USD", "agency": "BEA",    "buffer_before_min": 5, "buffer_after_min": 5},
+  "GDP":     {"name": "GDP",             "tier": 2, "currency": "USD", "agency": "BEA",    "buffer_before_min": 2, "buffer_after_min": 2},
+  "PPI":     {"name": "PPI",             "tier": 2, "currency": "USD", "agency": "BLS",    "buffer_before_min": 2, "buffer_after_min": 2},
+  "RETAIL":  {"name": "Retail Sales",    "tier": 2, "currency": "USD", "agency": "Census", "buffer_before_min": 2, "buffer_after_min": 2},
+  "MINUTES": {"name": "FOMC Minutes",    "tier": 2, "currency": "USD", "agency": "Federal Reserve", "buffer_before_min": 2, "buffer_after_min": 2},
+  "EIA":     {"name": "EIA Crude Stocks","tier": 2, "currency": "USD", "agency": "EIA",    "buffer_before_min": 2, "buffer_after_min": 2},
+  "CLAIMS":  {"name": "Jobless Claims",  "tier": 1, "currency": "USD", "agency": "DOL",    "buffer_before_min": 0, "buffer_after_min": 0}
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Macro News Reaction and Session Volatility",
+  "subtitle": "How CPI, NFP and FOMC move gold and Nasdaq, as ATR multiples",
+  "id": "tradingmonsterai/macro-news-reaction-and-session-volatility",
+  "licenses": [{"name": "CC-BY-4.0"}],
+  "keywords": ["finance", "economics", "time series analysis"],
+  "description": "Derived intraday reactions to scheduled US macro releases, plus hourly volatility with and without news. Every move is a multiple of the previous 14-session ATR. There are no raw prices.\n\nBuilt from official release calendars with open-source code: https://github.com/tradingmonsterai/tradingmonsterai-news-severity-indicator\n\nMaintained by Trading Monster AI: https://tradingmonsterai.com\n\nResearch and education only, not investment advice.",
+  "resources": [
+    {"path": "macro-news-gold-nasdaq-shock-log.csv", "description": "One row per release moment and symbol"},
+    {"path": "session-volatility-matrix.csv", "description": "One row per symbol, weekday, New York hour and news flag"},
+    {"path": "macro-events.csv", "description": "Release calendar in UTC with severity tiers and sources"}
+  ]
+}

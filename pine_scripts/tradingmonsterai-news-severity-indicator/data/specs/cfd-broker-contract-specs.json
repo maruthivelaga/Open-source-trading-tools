@@ -1,0 +1,20 @@
+{
+  "about": "Contract sizing reference. Exchange rows are standard CME Group contract terms. CFD rows are common conventions only: brokers differ, so confirm in your platform's symbol specification before sizing a trade.",
+  "reviewed": "2026-12-27",
+  "exchange_futures": [
+    {"symbol": "GC",  "underlying": "XAUUSD", "exchange": "COMEX", "contract_size": 100,  "unit": "troy oz", "tick_size": 0.10, "tick_value_usd": 10.0, "usd_per_1_point": 100},
+    {"symbol": "MGC", "underlying": "XAUUSD", "exchange": "COMEX", "contract_size": 10,   "unit": "troy oz", "tick_size": 0.10, "tick_value_usd": 1.0,  "usd_per_1_point": 10},
+    {"symbol": "NQ",  "underlying": "US100",  "exchange": "CME",   "contract_size": 20,   "unit": "USD x index", "tick_size": 0.25, "tick_value_usd": 5.0,  "usd_per_1_point": 20},
+    {"symbol": "MNQ", "underlying": "US100",  "exchange": "CME",   "contract_size": 2,    "unit": "USD x index", "tick_size": 0.25, "tick_value_usd": 0.5,  "usd_per_1_point": 2},
+    {"symbol": "YM",  "underlying": "US30",   "exchange": "CBOT",  "contract_size": 5,    "unit": "USD x index", "tick_size": 1.0,  "tick_value_usd": 5.0,  "usd_per_1_point": 5},
+    {"symbol": "MYM", "underlying": "US30",   "exchange": "CBOT",  "contract_size": 0.5,  "unit": "USD x index", "tick_size": 1.0,  "tick_value_usd": 0.5,  "usd_per_1_point": 0.5},
+    {"symbol": "CL",  "underlying": "USOUSD", "exchange": "NYMEX", "contract_size": 1000, "unit": "barrels", "tick_size": 0.01, "tick_value_usd": 10.0, "usd_per_1_point": 1000},
+    {"symbol": "MCL", "underlying": "USOUSD", "exchange": "NYMEX", "contract_size": 100,  "unit": "barrels", "tick_size": 0.01, "tick_value_usd": 1.0,  "usd_per_1_point": 100}
+  ],
+  "cfd_conventions": [
+    {"symbol": "XAUUSD", "aliases": ["GOLD"], "common_contract_size": 100, "unit": "troy oz per lot", "varies_by_broker": true},
+    {"symbol": "US100",  "aliases": ["NAS100", "USTEC", "NDX100"], "common_contract_size": 1, "unit": "USD x index per lot", "varies_by_broker": true},
+    {"symbol": "US30",   "aliases": ["DJ30", "WS30"], "common_contract_size": 1, "unit": "USD x index per lot", "varies_by_broker": true},
+    {"symbol": "USOUSD", "aliases": ["USOIL", "WTI", "XTIUSD"], "common_contract_size": null, "unit": "barrels per lot (100 and 1000 are both common)", "varies_by_broker": true}
+  ]
+}

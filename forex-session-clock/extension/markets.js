@@ -1,0 +1,62 @@
+/* Markets the clock can rate: symbol, name, group, base and quote currency, pip size, pip name. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Markets = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const rows = [
+    ['EURUSD', 'Euro / US dollar', 'Forex', 'EUR', 'USD', 0.0001, 'pips'],
+    ['GBPUSD', 'British pound / US dollar', 'Forex', 'GBP', 'USD', 0.0001, 'pips'],
+    ['USDJPY', 'US dollar / Japanese yen', 'Forex', 'USD', 'JPY', 0.01, 'pips'],
+    ['USDCHF', 'US dollar / Swiss franc', 'Forex', 'USD', 'CHF', 0.0001, 'pips'],
+    ['USDCAD', 'US dollar / Canadian dollar', 'Forex', 'USD', 'CAD', 0.0001, 'pips'],
+    ['AUDUSD', 'Australian dollar / US dollar', 'Forex', 'AUD', 'USD', 0.0001, 'pips'],
+    ['NZDUSD', 'New Zealand dollar / US dollar', 'Forex', 'NZD', 'USD', 0.0001, 'pips'],
+    ['EURGBP', 'Euro / British pound', 'Forex', 'EUR', 'GBP', 0.0001, 'pips'],
+    ['EURJPY', 'Euro / Japanese yen', 'Forex', 'EUR', 'JPY', 0.01, 'pips'],
+    ['EURCHF', 'Euro / Swiss franc', 'Forex', 'EUR', 'CHF', 0.0001, 'pips'],
+    ['EURAUD', 'Euro / Australian dollar', 'Forex', 'EUR', 'AUD', 0.0001, 'pips'],
+    ['EURCAD', 'Euro / Canadian dollar', 'Forex', 'EUR', 'CAD', 0.0001, 'pips'],
+    ['EURNZD', 'Euro / New Zealand dollar', 'Forex', 'EUR', 'NZD', 0.0001, 'pips'],
+    ['GBPJPY', 'British pound / Japanese yen', 'Forex', 'GBP', 'JPY', 0.01, 'pips'],
+    ['GBPCHF', 'British pound / Swiss franc', 'Forex', 'GBP', 'CHF', 0.0001, 'pips'],
+    ['GBPAUD', 'British pound / Australian dollar', 'Forex', 'GBP', 'AUD', 0.0001, 'pips'],
+    ['GBPCAD', 'British pound / Canadian dollar', 'Forex', 'GBP', 'CAD', 0.0001, 'pips'],
+    ['GBPNZD', 'British pound / New Zealand dollar', 'Forex', 'GBP', 'NZD', 0.0001, 'pips'],
+    ['AUDJPY', 'Australian dollar / Japanese yen', 'Forex', 'AUD', 'JPY', 0.01, 'pips'],
+    ['AUDCAD', 'Australian dollar / Canadian dollar', 'Forex', 'AUD', 'CAD', 0.0001, 'pips'],
+    ['AUDCHF', 'Australian dollar / Swiss franc', 'Forex', 'AUD', 'CHF', 0.0001, 'pips'],
+    ['AUDNZD', 'Australian dollar / New Zealand dollar', 'Forex', 'AUD', 'NZD', 0.0001, 'pips'],
+    ['NZDJPY', 'New Zealand dollar / Japanese yen', 'Forex', 'NZD', 'JPY', 0.01, 'pips'],
+    ['NZDCAD', 'New Zealand dollar / Canadian dollar', 'Forex', 'NZD', 'CAD', 0.0001, 'pips'],
+    ['NZDCHF', 'New Zealand dollar / Swiss franc', 'Forex', 'NZD', 'CHF', 0.0001, 'pips'],
+    ['CADJPY', 'Canadian dollar / Japanese yen', 'Forex', 'CAD', 'JPY', 0.01, 'pips'],
+    ['CADCHF', 'Canadian dollar / Swiss franc', 'Forex', 'CAD', 'CHF', 0.0001, 'pips'],
+    ['CHFJPY', 'Swiss franc / Japanese yen', 'Forex', 'CHF', 'JPY', 0.01, 'pips'],
+    ['USDINR', 'US dollar / Indian rupee', 'Forex', 'USD', 'INR', 0.01, 'pips'],
+    ['XAUUSD', 'Gold', 'Metals', '', 'USD', 0.1, 'pips'],
+    ['XAGUSD', 'Silver', 'Metals', '', 'USD', 0.01, 'pips'],
+    ['US100', 'NAS100, USTEC, Nasdaq 100', 'Indices', '', 'USD', 1, 'points'],
+    ['US30', 'Dow Jones 30 (DJ30, WS30)', 'Indices', '', 'USD', 1, 'points'],
+    ['SPX500', 'S&P 500 (US500)', 'Indices', '', 'USD', 1, 'points'],
+    ['US2000', 'Russell 2000', 'Indices', '', 'USD', 1, 'points'],
+    ['GER40', 'DAX 40 (DE40)', 'Indices', '', 'EUR', 1, 'points'],
+    ['UK100', 'FTSE 100', 'Indices', '', 'GBP', 1, 'points'],
+    ['JP225', 'Nikkei 225', 'Indices', '', 'JPY', 1, 'points'],
+    ['USOIL', 'WTI crude oil', 'Energy', '', 'USD', 0.01, 'points'],
+    ['UKOIL', 'Brent crude oil', 'Energy', '', 'USD', 0.01, 'points'],
+    ['BTCUSD', 'Bitcoin', 'Crypto', '', 'USD', 1, 'points'],
+    ['ETHUSD', 'Ethereum', 'Crypto', '', 'USD', 1, 'points'],
+    ['SOLUSD', 'Solana', 'Crypto', '', 'USD', 0.01, 'points'],
+    ['XRPUSD', 'XRP', 'Crypto', '', 'USD', 0.0001, 'points'],
+    ['BNBUSD', 'BNB', 'Crypto', '', 'USD', 0.01, 'points'],
+    ['LTCUSD', 'Litecoin', 'Crypto', '', 'USD', 0.01, 'points'],
+    ['BCHUSD', 'Bitcoin Cash', 'Crypto', '', 'USD', 0.01, 'points'],
+    ['AVAXUSD', 'Avalanche', 'Crypto', '', 'USD', 0.01, 'points'],
+    ['LINKUSD', 'Chainlink', 'Crypto', '', 'USD', 0.01, 'points'],
+    ['DOTUSD', 'Polkadot', 'Crypto', '', 'USD', 0.001, 'points'],
+    ['ADAUSD', 'Cardano', 'Crypto', '', 'USD', 0.0001, 'points'],
+    ['DOGEUSD', 'Dogecoin', 'Crypto', '', 'USD', 0.0001, 'points']
+  ];
+  return Object.fromEntries(rows.map(([sym, name, group, base, quote, pip, unit]) => [sym, { sym, name, group, base: base || null, quote, pip, unit }]));
+});

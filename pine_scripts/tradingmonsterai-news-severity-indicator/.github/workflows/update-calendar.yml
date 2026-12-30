@@ -1,0 +1,47 @@
+name: Update macro calendar
+
+on:
+  schedule:
+    - cron: "17 5 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", "tests/**", "data/seed/**", "pine/**"]
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calendar-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build schedule
+        id: build
+        continue-on-error: true
+        run: python scripts/fetch_calendar.py
+      - name: Test
+        run: python -m unittest discover -s tests
+      - name: Commit changes
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git add data/macro-events.csv data/macro-events.json feed pine
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update macro event schedule"
+          git push
+      - name: Report build failure
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "::error::fetch_calendar.py failed. See the Build schedule step."
+          exit 1

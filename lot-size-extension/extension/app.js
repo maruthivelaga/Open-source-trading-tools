@@ -915,6 +915,23 @@
     }
   }
 
+  /* Opened from the session clock: ?symbol=XAUUSD&range=16.5&session=London (range is a price move). */
+  function openLink() {
+    const q = new URLSearchParams(location.search), sym = (q.get('symbol') || '').toUpperCase(), range = Number(q.get('range'));
+    if (!q.has('symbol')) return;
+    try { history.replaceState(null, '', location.pathname); } catch { /* the address stays as it is */ } // so a refresh keeps later edits
+    if (!Object.hasOwn(I.INSTRUMENTS, sym)) return;
+    state.tab = 'calc';
+    setSymbol(sym);
+    if (!(range > 0 && range < 1e7)) return;
+    const d = draft(), inst = I.INSTRUMENTS[sym];
+    state.mode = 'atr';
+    Object.assign(d, { atr: String(Number(range.toFixed(inst.digits + 1))), mult: '1', stated: null, tps: [] });
+    store.save(); fill();
+    const names = ['Sydney', 'Tokyo', 'London', 'New York'], from = names.includes(q.get('session')) ? q.get('session') + ' ' : '';
+    setPasteMsg('Loaded the average ' + from + 'range: ' + pips(range / inst.pip, inst) + '. The stop is one full range away. Lower the multiplier for a closer stop.');
+  }
+
   async function start() {
     setupShell();
     $('aCcy').append(...Object.entries(I.CURRENCIES).map(([k, c]) => el('option', { value: k, textContent: k + ' – ' + c.name })));
@@ -927,6 +944,7 @@
     bind();
     if (rollover()) store.save();
     fill();
+    openLink();
     if (!state.welcomed) openAccount(state.activeId);
 
     // Keep the popup and side panel in step.

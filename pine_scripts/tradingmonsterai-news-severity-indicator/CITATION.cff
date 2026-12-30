@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite this dataset and software as below."
+title: "Macro News Severity Indicator and Event Calendar"
+type: dataset
+authors:
+  - name: "Trading Monster AI"
+    website: "https://tradingmonsterai.com"
+url: "https://tradingmonsterai.com"
+repository-code: "https://github.com/tradingmonsterai/tradingmonsterai-news-severity-indicator"
+license: CC-BY-4.0

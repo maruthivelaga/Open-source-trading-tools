@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# Raw price exports must never be committed
+*_m1.csv
+*_m5.csv
+bars/

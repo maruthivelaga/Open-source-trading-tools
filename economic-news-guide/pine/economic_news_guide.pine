@@ -1,0 +1,278 @@
+// This Pine Script(R) code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+// Next economic releases for this chart, the usual first reaction, a no-trade window, and how far this market really moved after past releases.
+indicator("Economic News Guide", shorttitle = "News Guide", overlay = true, max_lines_count = 50, max_labels_count = 200)
+
+PANEL_TITLE = "Economic News"
+
+// ---------- settings ----------
+string G1 = "No-trade time"
+int beforeMin = input.int(5, "Minutes before", 0, 240, group = G1, tooltip = "Prop firms use different windows. Copy yours from your firm's own rules page.")
+int afterMin = input.int(5, "Minutes after", 0, 240, group = G1)
+string levelIn = input.string("High", "For news that is", ["High", "Medium or high", "Any"], group = G1)
+bool shadeIn = input.bool(true, "Shade no-trade time", group = G1)
+string G2 = "Your own release"
+bool ownOn = input.bool(false, "Add one release", group = G2, tooltip = "For a speech, or a release this script does not list. It counts as high impact on this chart.")
+int ownTime = input.time(timestamp("01 Jan 2028 13:30 +0000"), "Time", group = G2)
+string ownName = input.string("My release", "Name", group = G2)
+string G3 = "Past reactions"
+int reactMin = input.int(30, "Minutes measured after a release", 5, 60, 5, group = G3, tooltip = "Works on charts of 30 minutes and lower that divide evenly into this number.")
+string G4 = "Display"
+string tzIn = input.string("Exchange", "Time zone", ["Exchange", "UTC", "America/New_York", "Europe/London", "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"], group = G4)
+string posIn = input.string("Top right", "Panel position", ["Top right", "Top left", "Bottom right", "Bottom left"], group = G4)
+bool marksIn = input.bool(true, "Mark past and coming releases", group = G4)
+
+// ---------- this chart ----------
+string ZONE = tzIn == "Exchange" ? syminfo.timezone : tzIn
+string tk = str.upper(syminfo.ticker)
+has(string s) => str.contains(tk, s)
+bool isFx = syminfo.type == "forex" and not has("XAU") and not has("XAG")
+bool isMetal = has("XAU") or has("XAG") or has("GOLD") or has("SILVER") or str.startswith(tk, "GC") or str.startswith(tk, "MGC") or str.startswith(tk, "SI1")
+bool isOil = has("OIL") or has("WTI") or has("BRENT") or str.startswith(tk, "CL1") or str.startswith(tk, "MCL")
+bool isEuIdx = has("GER40") or has("DE40") or has("DE30") or has("DAX")
+bool isUkIdx = has("UK100") or has("FTSE") or has("UKX")
+bool isJpIdx = has("JP225") or has("NI225") or has("NIKKEI")
+bool isUsIdx = not isFx and not isMetal and not isOil and (has("US100") or has("NAS100") or has("USTEC") or has("NDX") or has("US30") or has("DJI") or has("WS30") or has("US500") or has("SPX") or has("US2000") or has("RUT") or str.startswith(tk, "NQ1") or str.startswith(tk, "ES1") or str.startswith(tk, "YM1") or str.startswith(tk, "MNQ") or str.startswith(tk, "MES"))
+
+matters(string ccy, string kind) =>
+    kind == "oil" ? isOil : isFx ? ccy == syminfo.basecurrency or ccy == syminfo.currency : ccy == "USD" or (isEuIdx and ccy == "EUR") or (isUkIdx and ccy == "GBP") or (isJpIdx and ccy == "JPY")
+
+// Usual first move of this chart when the number is ABOVE the forecast: 1 up, -1 down, 0 no steady pattern.
+usual(string ccy, string kind, bool inverse) =>
+    int money = inverse ? -1 : 1
+    bool rates = kind == "rate" or kind == "inflation"
+    kind == "text" ? 0 : kind == "oil" ? -money : isFx ? (ccy == syminfo.basecurrency ? money : -money) : isMetal ? -money : rates and (isUsIdx or (isEuIdx and ccy == "EUR") or (isJpIdx and ccy == "JPY")) ? -money : 0
+
+// ---------- calendar ----------
+type Release
+    string name
+    string ccy
+    int tier
+    string kind
+    bool inverse
+    int last
+    array<float> moves
+
+type Slot
+    int t
+    string names
+    int tier
+    int lead
+    int count
+    bool est
+
+var array<Release> kinds = array.new<Release>()
+var array<Slot> slots = array.new<Slot>()
+var array<int> rawT = array.new<int>()
+var array<int> rawK = array.new<int>()
+int MIN_MS = 60000
+
+add(string name, string ccy, int tier, string kind, bool inverse, string dates) =>
+    if matters(ccy, kind)
+        int last = 0
+        int k = kinds.size()
+        if str.length(dates) > 0
+            for s in str.split(dates, ",")
+                int m = int(str.tonumber(s))
+                last := m
+                rawT.push(m)
+                rawK.push(k)
+        kinds.push(Release.new(name, ccy, kind == "oil" ? 3 : tier, kind, inverse, last, array.new<float>()))
+
+if barstate.isfirst
+    string estimated = ""
+    // Made by data/make_calendar.py: minutes since 1970, UTC.
+    // <DATES>
+    add("US interest rate (Fed)", "USD", 3, "rate", false, "28969620,29040120,29110680,29171160,29231640,29302200,29362680,29423220,29493780,29564280,29624760,29695320,29755800,29826360,29886840,29947380,30017940,30088440,30148920,30209400,30279960,30350520,30441300")
+    add("US inflation (CPI)", "USD", 3, "inflation", false, "28949130,28989450,29029710,29071470,29118990,29160750,29209710,29250030,29293230,29355150,29434410,29471850,29516490,29553870,29597070,29643150,29684910,29733870,29775630,29818830,29866350,29905290,29948490,29997450,30039210,30078090,30126990,30168750,30210510,30259470,30299790,30348750,30391950,30430890,30474090")
+    add("US jobs report (NFP)", "USD", 3, "growth", false, "28941930,28982250,29022570,29062830,29103150,29153550,29192430,29234190,29284590,29394090,29431530,29466090,29513610,29546730,29586990,29637390,29677710,29716590,29768430,29808750,29849070,29899530,29939850,29990250,30030570,30070890,30111150,30161550,30201870,30242190,30292590,30332910,30383310,30423630,30464010")
+    add("US PCE inflation", "USD", 3, "inflation", false, "28972170,29012490,29052750,29100360,29143470,29183790,29232750,29274510,29314830,29415780,29484900,29526570,29556750,29595630,29625870,29666190,29706510,29756910,29795790,29846190,29887950,29926890,29967210,30019050,30059370,30108270,30150030,30190350,30232110,30281070,30319950,30371790,30412110,30451050,30491370")
+    add("US growth (GDP, first estimate)", "USD", 2, "growth", false, "30019050,30150030,30281070,30412110")
+    add("US growth (GDP, update)", "USD", 2, "growth", false, "28970730,29011050,29051310,29100270,29142030,29182350,29231310,29273070,29313390,29441610,29484810,29526570,29556750,29595630,29625870,29666190,29706510,29756910,29795790,29846190,29887950,29926890,29967210,30059370,30108270,30190350,30232110,30319950,30371790,30451050,30491370")
+    add("US producer prices (PPI)", "USD", 2, "inflation", false, "28947690,28990890,29031150,29072910,29121870,29162190,29211150,29252910,29291790,29401290,29473290,29496330,29536650,29563950,29602830,29644590,29686350,29735310,29777070,29817390,29867790,29909610,29955690,29998890,30040650,30080970,30128430,30170190,30211950,30260910,30298350,30342990,30393390,30433770,30481290")
+    add("US retail sales", "USD", 2, "growth", false, "28950570,28992330,29036910,29080110,29121870,29169390,29212590,29254350,29300430,29401290,29431530,29473290,29512170,29546730,29584110,29612910,29646030,29694990,29736750,29778510,29826030,29867790,29915370,29957130,30000330,30047850,30086670,30131310,30171630,30219150,30262350,30306990,30351630,30393390,30439530,30481290")
+    add("US Fed meeting minutes", "USD", 2, "text", false, "28939380,28999860,29070360,29140920,29201400,29261880,29332440,29392980,29452020,29524020,29594520,29655000,29725560,29786040,29856600,29917140,29977620,30048180,30118680,30179160,30239640,30310200,30380760,30471540")
+    add("US weekly jobless claims", "USD", 1, "growth", true, "28930410,28940490,28950570,28960650,28970730,28980810,28990890,29000970,29011050,29021130,29031150,29041230,29051310,29061390,29071470,29081550,29091630,29101710,29111790,29121870,29131950,29142030,29152110,29162190,29170830,29182350,29192430,29202510,29212590,29222670,29232750,29242830,29252910,29262990,29273070,29283150,29293230,29303310,29313390,29394090,29402730,29414250,29424330,29434410,29443050,29453130,29464650,29474730,29484810,29494890,29504970,29515050,29525130,29535210,29545290,29555310,29565390,29575470,29585550,29595630,29605710,29615790,29625870,29635950,29646030,29656110,29666190,29676270,29686350,29696430,29706510,29716590,29726670,29736750,29746830,29756910,29766990,29777070,29787150,29797230,29807310,29817390,29827470,29837550,29847630,29857710,29867790,29877870,29887950,29898090,29908170,29918250,29926890,29938410,29948490,29958570,29968650,29978730,29988810,29998890,30008970,30019050,30029130,30039210,30049290,30059370,30069450,30079530,30089550,30099630,30109710,30119790,30129870,30139950,30150030,30160110,30170190,30180270,30190350,30200430,30210510,30220590,30230670,30240750,30250830,30260910,30270990,30281070,30291150,30301230,30311310,30321390,30331470,30341550,30351630,30361710,30371790,30381870,30391950,30402030,30412110,30422190,30430890,30442410,30451050,30462570,30472650,30482730,30492810,30502890")
+    add("US crude oil stocks (EIA)", "USD", 2, "oil", false, "28930620,28939170,28949250,28960860,28969410,28979490,28989570,29001180,29009730,29019810,29029830,29039910,29049990,29060070,29070150,29080230,29090310,29100390,29110470,29120550,29130630,29142240,29150790,29160870,29170950,29181030,29191110,29201190,29211270,29221350,29231430,29241510,29251590,29261670,29271750,29283360,29291910,29301990,29312070,29322150,29332230,29343840,29352390,29362470,29372610,29384220,29392770,29402850,29412930,29423010,29433090,29443170,29453250,29463330,29473410,29485020,29493570,29503650,29513730,29525340,29533890,29543970,29553990,29564070,29574150,29584230,29594310,29604390,29614470,29624550,29634630,29644710,29654790,29666400,29674950,29685030,29695110,29705190,29715270,29725350,29735430,29745510,29755590,29765670,29775750,29785830,29795910,29805990,29817600,29826150,29836230,29846310,29856390,29868000,29876550,29886630,29896770,29908380,29916930,29927010,29937090,29947170,29957250,29967330,29977410,29987490,29997570,30009180,30017730,30027810,30037890,30049500,30058050,30068130,30078210,30088230,30098310,30108390,30118470,30128550,30138630,30148710,30158790,30168870,30178950,30189030,30200640,30209190,30219270,30229350,30239430,30251040,30259590,30269670,30279750,30289830,30299910,30309990,30320070,30330150,30341760,30350310,30360390,30370470,30380550,30392160,30400710,30410790,30420870,30431010,30441090,30451170,30461250,30471330,30481410,30491490,30501570")
+    add("Euro interest rate (ECB)", "EUR", 3, "rate", false, "30029115,30089595,30150015,30210495,30270975,30341535,30412095,30482715,30553275,30623835,30684255,30734655,30795135,30865695,30914655,30996795")
+    add("Euro inflation (flash)", "EUR", 2, "inflation", false, "29987160,30026040,30066360,30109500,30155580,30197340,30240540,30288060,30329820,30373020,30422040,30460920,30511320")
+    add("UK interest rate (Bank of England)", "GBP", 3, "rate", false, "30029040,30089520,30149940,30220500,30280980,30351540,30422160,30482640,30553200,30603600,30674100,30744660,30815220,30885780,30946320,31006800")
+    add("UK inflation (CPI)", "GBP", 3, "inflation", false, "30007140,30047460,30097860")
+    add("UK jobs report", "GBP", 2, "growth", true, "30005700,30046020,30086340,30136680,30177000,30217320,30267720,30308040,30348360,30398760,30439140,30479460")
+    add("UK growth (GDP)", "GBP", 2, "growth", false, "29999940,30040260,30079140,30099300")
+    add("Japan interest rate (Bank of Japan)", "JPY", 3, "rate", false, "30009780,30088980,30148020,30211380,30270420,30359700,30412980,30483540")
+    add("Swiss interest rate (SNB)", "CHF", 3, "rate", false, "30089310,30230370,30361410,30482430,30623550,30744450,30885570,31006590")
+    add("Canada interest rate (Bank of Canada)", "CAD", 3, "rate", false, "30017685,30068085,30148665,30199065,30269625,30340185,30410745,30471285")
+    add("Canada inflation (CPI)", "CAD", 3, "inflation", false, "30004650,30046410,30085230,30135630,30175950,30226350,30266670,30306990,30357390,30397710,30438090,30488490,30528810,30569130,30619470")
+    add("Canada jobs report", "CAD", 3, "growth", false, "29990250,30030570,30080970,30121230,30161550,30201870,30252270,30292590,30342990,30383310,30423630,30464010,30514410,30554730,30605130")
+    add("Canada growth (quarterly GDP)", "CAD", 2, "growth", false, "30065130,30191790,30328590,30459690,30590730")
+    add("Australia interest rate (RBA)", "AUD", 3, "rate", false, "30035730,30096210,30156750,30227310,30297870,30368430,30418770,30479250")
+    add("Australia inflation (CPI)", "AUD", 3, "inflation", false, "29986590,30016830,30057150,30097470")
+    add("Australia jobs report", "AUD", 3, "growth", false, "30008190,30048510,30098910")
+    add("Australia growth (GDP)", "AUD", 3, "growth", false, "")
+    add("New Zealand interest rate (RBNZ)", "NZD", 3, "rate", false, "30037020,30087420,30158040,30218520,30289080,30349560,30409980,30470460,30561180")
+    add("New Zealand inflation (CPI)", "NZD", 3, "inflation", false, "30016665")
+    add("New Zealand jobs report", "NZD", 3, "growth", false, "30026745")
+    add("New Zealand growth (GDP)", "NZD", 3, "growth", false, "30088665")
+    estimated := "29977620,29987160,30009780,30026040,30048180,30066360,30088980,30109500,30118680,30148020,30155580,30179160,30197340,30211380,30239640,30240540,30270420,30288060,30310200,30329820,30359700,30373020,30380760,30412980,30422040,30460920,30471540,30483540,30511320"
+    // </DATES>
+    if ownOn
+        kinds.push(Release.new(ownName, "", 3, "text", false, 0, array.new<float>()))
+        rawT.push(int(ownTime / MIN_MS))
+        rawK.push(kinds.size() - 1)
+    // Sort by time and join releases that come out together. The most important one leads.
+    for i in rawT.sort_indices()
+        int m = rawT.get(i)
+        int k = rawK.get(i)
+        Release r = kinds.get(k)
+        bool est = str.contains(estimated, str.tostring(m, "#"))
+        Slot prev = slots.size() > 0 ? slots.last() : na
+        bool same = false
+        if not na(prev)
+            same := prev.t == m * MIN_MS
+        if same
+            prev.names := r.tier > prev.tier ? r.name + " and " + prev.names : prev.names + " and " + r.name
+            prev.lead := r.tier > prev.tier ? k : prev.lead
+            prev.tier := math.max(prev.tier, r.tier)
+            prev.count += 1
+        else
+            slots.push(Slot.new(m * MIN_MS, r.name, r.tier, k, 1, est))
+
+int minTier = levelIn == "High" ? 3 : levelIn == "Any" ? 1 : 2
+int preMs = beforeMin * MIN_MS
+int postMs = afterMin * MIN_MS
+
+// ---------- how far price moved after past releases (closed bars only) ----------
+int secs = timeframe.in_seconds()
+bool canMeasure = timeframe.isintraday and secs >= 60 and secs <= 1800 and (reactMin * 60) % secs == 0
+var int mp = 0
+var int running = -1
+var float hi = na
+var float lo = na
+if barstate.isconfirmed and canMeasure
+    while mp < slots.size() and slots.get(mp).t < time
+        mp += 1
+    if mp < slots.size() and running < 0 and slots.get(mp).t == time
+        running := mp
+        hi := high
+        lo := low
+    if running >= 0
+        Slot s = slots.get(running)
+        int endT = s.t + reactMin * MIN_MS
+        if time < endT
+            hi := math.max(hi, high)
+            lo := math.min(lo, low)
+        if time_close >= endT
+            if time_close == endT // a gap inside the window makes the sample useless
+                kinds.get(s.lead).moves.push(hi - lo)
+                if marksIn and s.tier >= 2
+                    label.new(s.t, na, "", xloc.bar_time, yloc.belowbar, s.tier == 3 ? #EF4444 : #F59E0B, label.style_circle, size = size.tiny, tooltip = s.names + "\n" + str.format_time(s.t, "d MMM yyyy, HH:mm", ZONE) + "\nHigh to low in " + str.tostring(reactMin) + " min: " + str.tostring(hi - lo, format.mintick))
+            running := -1
+
+// ---------- no-trade time ----------
+var int wp = 0
+while wp < slots.size() and slots.get(wp).t + postMs < time
+    wp += 1
+int barEnd = na(time_close) ? time + secs * 1000 : time_close
+bool inWindow = false
+if timeframe.isintraday and wp < slots.size()
+    for i = wp to slots.size() - 1
+        Slot s = slots.get(i)
+        if s.t - preMs >= barEnd
+            break
+        if s.tier >= minTier
+            inWindow := true
+            break
+bgcolor(shadeIn and inWindow ? color.new(#EF4444, 82) : na, title = "No-trade time")
+
+// ---------- panel ----------
+left(int ms) =>
+    int m = math.max(1, int(math.ceil(ms / 60000.0)))
+    int d = int(m / 1440)
+    int h = int((m % 1440) / 60)
+    d > 0 ? str.tostring(d) + "d " + str.tostring(h) + "h" : h > 0 ? str.tostring(h) + "h " + str.tostring(m % 60) + "m" : str.tostring(m) + "m"
+word(int e) => e > 0 ? "Tends to go up" : e < 0 ? "Tends to go down" : "No steady pattern"
+tone(int e) => e > 0 ? #10B981 : e < 0 ? #FF7B7B : #EDF1F5
+float pip = isFx ? syminfo.mintick * 10 : na
+
+string anchor = switch posIn
+    "Top left" => position.top_left
+    "Bottom right" => position.bottom_right
+    "Bottom left" => position.bottom_left
+    => position.top_right
+var table panel = table.new(anchor, 2, 10, bgcolor = #161B22, border_color = #2C3540, border_width = 1, frame_color = #F59E0B, frame_width = 1)
+row(int r, string k, string v, color c = #EDF1F5) =>
+    panel.cell(0, r, k, text_color = #A3AFBC, text_halign = text.align_left, text_size = size.small)
+    panel.cell(1, r, v, text_color = c, text_halign = text.align_right, text_size = size.small)
+
+var array<line> lines = array.new<line>()
+var array<label> tags = array.new<label>()
+bool liveStop = false
+int nextT = na
+varip int told = 0
+
+if barstate.islast
+    panel.clear(0, 0, 1, 9)
+    int now = timenow
+    int n = -1
+    if wp < slots.size()
+        for i = wp to slots.size() - 1
+            Slot s = slots.get(i)
+            if s.t + postMs >= now and s.tier >= minTier
+                n := i
+                break
+    panel.cell(0, 0, PANEL_TITLE, text_color = #F59E0B, text_halign = text.align_left, text_size = size.small)
+    if n < 0
+        panel.cell(1, 0, "No dates listed", text_color = #A3AFBC, text_halign = text.align_right, text_size = size.small)
+    else
+        Slot s = slots.get(n)
+        Release r = kinds.get(s.lead)
+        nextT := s.t
+        liveStop := now >= s.t - preMs
+        bool soon = not liveStop and s.t - preMs - now <= 60 * MIN_MS
+        panel.cell(1, 0, liveStop ? "NO-TRADE TIME" : soon ? "NEWS SOON" : "CLEAR FOR NOW", bgcolor = liveStop ? #B91C1C : soon ? #B45309 : #0F766E, text_color = color.white, text_halign = text.align_right, text_size = size.small)
+        row(1, "Next", s.names)
+        row(2, now < s.t ? "In " + left(s.t - now) : "Came out", str.format_time(s.t, "EEE d MMM, HH:mm", ZONE) + (s.est ? " (usual time)" : ""))
+        row(3, "No-trade time", str.format_time(s.t - preMs, "HH:mm", ZONE) + " to " + str.format_time(s.t + postMs, "HH:mm", ZONE))
+        int e = usual(r.ccy, r.kind, r.inverse)
+        if r.kind == "text"
+            row(4, "Direction", "No number to compare")
+        else
+            string what = str.contains(r.name, "jobs report") ? (r.inverse ? "Unemployment " : "New jobs ") : ""
+            row(4, what == "" ? "Above forecast" : what + "above forecast", word(e), tone(e))
+            row(5, what == "" ? "Below forecast" : what + "below forecast", word(-e), tone(-e))
+        int cnt = r.moves.size()
+        if cnt >= 3
+            float med = r.moves.median()
+            row(6, "Usual " + str.tostring(reactMin) + " min move", str.tostring(med, format.mintick) + (na(pip) ? "" : " (" + str.tostring(med / pip, "#") + " pips)") + ", " + str.tostring(cnt) + " times")
+        else
+            row(6, "Usual " + str.tostring(reactMin) + " min move", canMeasure ? "Not enough past releases on this chart" : "Use a 30 min chart or lower")
+        if liveStop and told != s.t and barstate.isrealtime
+            told := s.t
+            alert(syminfo.ticker + ": no-trade time for " + s.names + " until " + str.format_time(s.t + postMs, "HH:mm", ZONE), alert.freq_once_per_bar)
+
+        if marksIn
+            while lines.size() > 0
+                lines.pop().delete()
+            while tags.size() > 0
+                tags.pop().delete()
+            int drawn = 0
+            for i = n to slots.size() - 1
+                Slot f = slots.get(i)
+                if drawn >= 3 or f.t > time + 400 * secs * 1000
+                    break
+                if f.t > time and f.tier >= minTier
+                    lines.push(line.new(f.t, low, f.t, high, xloc.bar_time, extend.both, f.tier == 3 ? #EF4444 : #F59E0B, line.style_dashed))
+                    tags.push(label.new(f.t, high, f.names, xloc.bar_time, yloc.price, #161B22, label.style_label_left, #EDF1F5, size.small))
+                    drawn += 1
+    // Releases that matter here but have no listed date for the coming days.
+    string gaps = ""
+    for r in kinds
+        if r.ccy != "" and r.tier >= minTier and r.last * MIN_MS + 86400000 < now
+            gaps += (gaps == "" ? "" : "\n") + r.name
+    if gaps != ""
+        row(7, "No date listed, check yourself", gaps, #F59E0B)
+
+alertcondition(inWindow and not inWindow[1], "No-trade time starts", "{{ticker}}: a no-trade time for economic news has started.")
+plot(inWindow ? 1 : 0, "No-trade time", display = display.data_window)
+plot(nextT, "Next release time", display = display.none)

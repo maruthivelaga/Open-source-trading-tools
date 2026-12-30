@@ -1,0 +1,96 @@
+// For your website, Telegram and Discord. Do not publish this copy on TradingView: its rules ban website names.
+// This Pine Script(R) code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+// What one pip is worth on this chart, in your account currency at the current exchange rate, with a ruler between two prices.
+indicator("Pip Ruler", overlay = true)
+
+PANEL_TITLE = "TradingMonsterAI.com"
+
+// ---------- settings ----------
+string G1 = "My trade"
+float lots = input.float(1.0, "Lots", 0.0, step = 0.01, group = G1)
+string acct = input.string("USD", "My account is in", ["USD", "EUR", "GBP", "AED", "INR", "AUD", "CAD", "CHF", "NZD", "JPY"], group = G1)
+string G2 = "Ruler (0 = off)"
+float fromIn = input.price(0.0, "Entry price", group = G2)
+float toIn = input.price(0.0, "Exit price", group = G2)
+string dirIn = input.string("Buy", "Direction", ["Buy", "Sell"], group = G2)
+string G3 = "Sizes (0 = automatic)"
+float pipIn = input.float(0.0, "Size of 1 pip", 0.0, group = G3, tooltip = "Brokers disagree on gold: some use 0.10, others 0.01. Automatic uses 0.10 for gold, 0.01 for silver and oil, 1.00 for indices, and the fourth decimal for forex (second for yen pairs). Other markets use the smallest price step, or 1.00 for Bitcoin and Ethereum.")
+float lotIn = input.float(0.0, "Units in 1 lot", 0.0, group = G3, tooltip = "Automatic uses 100,000 for forex, 100 for gold, 5,000 for silver, 1,000 for oil, the contract's own size for futures and 1 for most other markets. Check your broker's contract details.")
+string G4 = "Display"
+string posIn = input.string("Top right", "Panel position", ["Top right", "Top left", "Bottom right", "Bottom left"], group = G4)
+
+// ---------- this chart ----------
+string tk = str.upper(syminfo.ticker)
+bool share = syminfo.type == "stock" or syminfo.type == "fund" or syminfo.type == "futures"
+bool gold = not share and (str.contains(tk, "XAU") or str.contains(tk, "GOLD"))
+bool silver = not share and (str.contains(tk, "XAG") or str.contains(tk, "SILVER"))
+bool oil = not share and (str.contains(tk, "OIL") or str.contains(tk, "WTI") or str.contains(tk, "BRENT"))
+bool isFx = syminfo.type == "forex" and not gold and not silver
+bool coin = syminfo.type == "crypto" and (str.startswith(tk, "BTC") or str.startswith(tk, "ETH"))
+bool index = syminfo.type == "index" or not share and (str.contains(tk, "US100") or str.contains(tk, "NAS100") or str.contains(tk, "US30") or str.contains(tk, "SPX") or str.contains(tk, "US500") or str.contains(tk, "US2000") or str.contains(tk, "GER40") or str.contains(tk, "DE40") or str.contains(tk, "UK100") or str.contains(tk, "JP225"))
+bool wide = syminfo.currency == "JPY" or syminfo.currency == "INR"
+float pip = pipIn > 0 ? pipIn : gold ? 0.1 : silver or oil ? 0.01 : isFx ? (wide ? 0.01 : 0.0001) : index or coin ? 1.0 : syminfo.mintick
+float lot = lotIn > 0 ? lotIn : gold ? 100.0 : silver ? 5000.0 : oil ? 1000.0 : isFx ? 100000.0 : syminfo.pointvalue
+string word = isFx or gold or silver ? "pip" : share ? "tick" : "point"
+
+float rate = syminfo.currency == acct ? 1.0 : request.currency_rate(syminfo.currency, acct, ignore_invalid_currency = true)
+float pipValue = pip * lot * lots * rate
+
+// ---------- ruler ----------
+bool ruler = fromIn > 0 and toIn > 0
+int side = dirIn == "Buy" ? 1 : -1
+float pips = ruler ? math.round((toIn - fromIn) / pip * side, 2) : na
+float result = pips * pipValue
+var float dayHigh = na
+var float dayLow = na
+bool newDay = timeframe.change("1D")
+dayHigh := newDay or na(dayHigh) ? high : math.max(dayHigh, high)
+dayLow := newDay or na(dayLow) ? low : math.min(dayLow, low)
+float dayRange = dayHigh - dayLow
+float usual = ta.atr(14)
+
+money(float v) =>
+    float a = math.abs(v)
+    string f = a >= 1 or a == 0 ? "#,##0.00" : a >= 0.01 ? "0.00##" : "0.00######"
+    (v < 0 ? "-" : "") + str.tostring(a, f) + " " + acct
+
+string anchor = switch posIn
+    "Top left" => position.top_left
+    "Bottom right" => position.bottom_right
+    "Bottom left" => position.bottom_left
+    => position.top_right
+var table panel = table.new(anchor, 2, 8, bgcolor = #161B22, border_color = #2C3540, border_width = 1, frame_color = #F59E0B, frame_width = 1)
+row(int r, string k, string v, color c = #EDF1F5) =>
+    panel.cell(0, r, k, text_color = #A3AFBC, text_halign = text.align_left, text_size = size.small)
+    panel.cell(1, r, v, text_color = c, text_halign = text.align_right, text_size = size.small)
+
+var line top = na
+var line bottom = na
+var line link = na
+var label tag = na
+if barstate.islast
+    panel.clear(0, 0, 1, 7)
+    panel.cell(0, 0, PANEL_TITLE, text_color = #F59E0B, text_halign = text.align_left, text_size = size.small)
+    panel.cell(1, 0, str.tostring(lots) + " lots", text_color = #EDF1F5, text_halign = text.align_right, text_size = size.small)
+    row(1, "1 " + word + " (" + str.tostring(pip) + ")", na(pipValue) ? "No exchange rate" : money(pipValue), #F59E0B)
+    row(2, "Price moves by 1.00", na(rate) ? "-" : money(lot * lots * rate))
+    row(3, "Units in 1 lot", str.tostring(lot, "#,##0.##"))
+    row(4, "Usual bar (14)", str.tostring(usual / pip, "#,##0.0") + " " + word + "s")
+    row(5, "Today's range", str.tostring(dayRange / pip, "#,##0.0") + " " + word + "s")
+    line.delete(top)
+    line.delete(bottom)
+    line.delete(link)
+    label.delete(tag)
+    if ruler
+        color c = pips >= 0 ? #10B981 : #FF7B7B
+        string text_ = str.tostring(pips, "#,##0.##") + " " + word + "s" + (na(result) ? "" : " = " + money(result))
+        row(6, dirIn + " result", text_, c)
+        top := line.new(bar_index - 1, fromIn, bar_index, fromIn, extend = extend.right, color = #A3AFBC)
+        bottom := line.new(bar_index - 1, toIn, bar_index, toIn, extend = extend.right, color = c)
+        link := line.new(bar_index, fromIn, bar_index, toIn, color = c, style = line.style_arrow_right, width = 2)
+        tag := label.new(bar_index, toIn, text_, color = #161B22, textcolor = c, style = label.style_label_left)
+
+plot(pipValue, "Value of 1 pip", display = display.data_window)
+plot(pips, "Ruler pips", display = display.data_window)
+plot(result, "Ruler result", display = display.data_window)

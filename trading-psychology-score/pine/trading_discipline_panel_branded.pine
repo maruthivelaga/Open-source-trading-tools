@@ -1,0 +1,92 @@
+// For your website, Telegram and Discord. Do not publish this copy on TradingView: its rules ban website names.
+// This Pine Script(R) code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+// A pre-trade check on the chart: your own checklist, a break timer after a loss, your trading hours, and a warning when price has already run far.
+indicator("Trading Discipline Panel", shorttitle = "Discipline", overlay = true)
+
+PANEL_TITLE = "TradingMonsterAI.com"
+
+// ---------- settings ----------
+string G1 = "Before this trade (tick what is true)"
+bool c1 = input.bool(false, "I am not trying to win back money", group = G1)
+bool c2 = input.bool(false, "I know the most I can lose today", group = G1)
+bool c3 = input.bool(false, "This is the setup I planned", group = G1)
+bool c4 = input.bool(false, "My stop loss is decided", group = G1)
+bool c5 = input.bool(false, "I feel calm", group = G1)
+string G2 = "My day"
+int tradesToday = input.int(0, "Trades taken today", 0, group = G2)
+int maxTrades = input.int(3, "Most trades in a day", 1, group = G2)
+int lossesNow = input.int(0, "Losses in a row", 0, group = G2)
+int maxLosses = input.int(2, "Stop after losses in a row", 1, group = G2)
+string G3 = "Break after a loss"
+bool breakOn = input.bool(false, "I just lost a trade", group = G3, inline = "b")
+int lossTime = input.time(timestamp("01 Jan 2027 00:00 +0000"), "When it closed", group = G3)
+int breakMin = input.int(15, "Break (minutes)", 1, 240, group = G3)
+string G4 = "Late entry warning"
+bool chaseOn = input.bool(true, "Warn when price has already run far", group = G4, tooltip = "Compares the distance from the 20-bar average, in units of normal bar size (ATR), with the last 500 bars of this chart.")
+int chaseAt = input.int(90, "Warn when further than this % of bars", 50, 99, group = G4)
+string G5 = "My trading hours"
+bool hoursOn = input.bool(false, "Use trading hours", group = G5)
+string hoursIn = input.session("0930-1130", "Hours", group = G5)
+string zoneIn = input.string("Exchange", "Time zone", ["Exchange", "UTC", "America/New_York", "Europe/London", "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"], group = G5)
+string G6 = "Display"
+string planIn = input.string("If I lose a trade, then I leave the screen.", "My if-then plan", group = G6)
+string posIn = input.string("Top right", "Panel position", ["Top right", "Top left", "Bottom right", "Bottom left"], group = G6)
+
+// ---------- late entry ----------
+int LOOK = 500
+float base = ta.sma(close, 20)
+float unit = ta.atr(14)
+float stretch = unit > 0 ? math.abs(close - base) / unit : 0.0
+float rank = ta.percentrank(stretch, LOOK)
+bool far = chaseOn and not na(rank) and rank >= chaseAt
+string side = close > base ? "above" : "below"
+barcolor(far ? color.new(#F59E0B, 0) : na, title = "Late entry bars")
+
+// ---------- hours and break ----------
+string ZONE = zoneIn == "Exchange" ? syminfo.timezone : zoneIn
+bool inHours = not hoursOn or not timeframe.isintraday or not na(time(timeframe.period, hoursIn, ZONE))
+bgcolor(hoursOn and timeframe.isintraday and not inHours ? color.new(#6B7785, 90) : na, title = "Outside my hours")
+int breakEnd = lossTime + breakMin * 60000
+
+// ---------- result ----------
+int ticked = (c1 ? 1 : 0) + (c2 ? 1 : 0) + (c3 ? 1 : 0) + (c4 ? 1 : 0) + (c5 ? 1 : 0)
+bool limit = tradesToday >= maxTrades or lossesNow >= maxLosses
+bool resting = breakOn and timenow >= lossTime and timenow < breakEnd
+// 4 stop for today, 3 on a break, 2 outside hours, 1 not ready, 0 ready
+int state = limit ? 4 : resting ? 3 : not inHours ? 2 : ticked < 5 or far ? 1 : 0
+
+string anchor = switch posIn
+    "Top left" => position.top_left
+    "Bottom right" => position.bottom_right
+    "Bottom left" => position.bottom_left
+    => position.top_right
+var table panel = table.new(anchor, 2, 8, bgcolor = #161B22, border_color = #2C3540, border_width = 1, frame_color = #F59E0B, frame_width = 1)
+row(int r, string k, string v, color c = #EDF1F5) =>
+    panel.cell(0, r, k, text_color = #A3AFBC, text_halign = text.align_left, text_size = size.small)
+    panel.cell(1, r, v, text_color = c, text_halign = text.align_right, text_size = size.small)
+
+if barstate.islast
+    panel.clear(0, 0, 1, 7)
+    string head = switch state
+        4 => "STOP FOR TODAY"
+        3 => "TAKE A BREAK"
+        2 => "OUTSIDE YOUR HOURS"
+        1 => "NOT READY"
+        => "READY"
+    panel.cell(0, 0, PANEL_TITLE, text_color = #F59E0B, text_halign = text.align_left, text_size = size.small)
+    panel.cell(1, 0, head, bgcolor = state == 4 ? #B91C1C : state == 0 ? #0F766E : #B45309, text_color = color.white, text_halign = text.align_right, text_size = size.small)
+    row(1, "Checklist", str.tostring(ticked) + " of 5", ticked == 5 ? #10B981 : #F59E0B)
+    row(2, "Trades today", str.tostring(tradesToday) + " of " + str.tostring(maxTrades), tradesToday >= maxTrades ? #FF7B7B : #EDF1F5)
+    row(3, "Losses in a row", str.tostring(lossesNow) + " of " + str.tostring(maxLosses), lossesNow >= maxLosses ? #FF7B7B : #EDF1F5)
+    if resting
+        row(4, "Break ends in", str.tostring(math.ceil((breakEnd - timenow) / 60000.0)) + " min", #F59E0B)
+    if chaseOn
+        row(5, "Late entry?", na(rank) ? "Needs more bars" : far ? "Yes. Further " + side + " average than " + str.tostring(math.floor(rank)) + "% of bars" : "No", far ? #F59E0B : #EDF1F5)
+    if planIn != ""
+        row(6, "My plan", planIn, #F59E0B)
+
+bool newFar = far and not far[1]
+alertcondition(newFar and barstate.isconfirmed, "Price has run far", "{{ticker}}: price is far from its average. A new entry now may be late.")
+plot(rank, "Distance from average, % rank", display = display.data_window)
+plot(state, "State (0 ready, 4 stop)", display = display.data_window)

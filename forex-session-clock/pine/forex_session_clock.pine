@@ -1,0 +1,210 @@
+// This Pine Script(R) code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+indicator("Forex Session Clock and Range", shorttitle = "Session Clock", overlay = true, max_boxes_count = 300, max_lines_count = 300)
+
+// Shown at the top of the panel.
+const string PANEL_TITLE = "Session Clock"
+
+// ============================================================================
+// 1. SETTINGS
+// ============================================================================
+const string G1 = "Sessions"
+bool showSyd = input.bool(false, "Sydney (7:00 to 16:00 Sydney time)", group = G1)
+bool showTok = input.bool(true, "Tokyo (9:00 to 18:00 Tokyo time)", group = G1)
+bool showLon = input.bool(true, "London (8:00 to 17:00 London time)", group = G1)
+bool showNyo = input.bool(true, "New York (8:00 to 17:00 New York time)", group = G1)
+
+const string G2 = "Chart"
+bool showBoxes   = input.bool(true, "Box around each session's high and low", group = G2)
+bool showOverlap = input.bool(true, "Shade the London and New York overlap", group = G2)
+bool showRoll    = input.bool(true, "Shade 16:55 to 18:00 New York, when spreads often widen", group = G2)
+bool showMid     = input.bool(true, "Dashed line at the middle (50%) of each session", group = G2)
+int  keepRanges  = input.int(20, "Sessions used for the average range", minval = 3, maxval = 100, group = G2)
+
+const string G3 = "Panel"
+bool   showPanel = input.bool(true, "Show panel", group = G3)
+string panelPos  = input.string("Top right", "Position", options = ["Top right", "Bottom right", "Top left", "Bottom left"], group = G3)
+string viewTz    = input.string("America/New_York", "Show times in", options = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney", "Europe/London", "Europe/Berlin", "Africa/Johannesburg", "Africa/Lagos", "America/New_York", "America/Chicago", "America/Los_Angeles", "America/Sao_Paulo", "UTC"], group = G3, tooltip = "Pine cannot read your chart's time zone, so choose it here.")
+
+// ============================================================================
+// 2. COLOURS
+// ============================================================================
+const color GOLD  = #F59E0B
+const color GREEN = #10B981
+const color RED   = #EF4444
+const color INK   = #0D1015
+const color CARD  = #161B22
+const color TEXT  = #EDF1F5
+const color MUTED = #A3AFBC
+
+// ============================================================================
+// 3. TIME (city time zones, so clock changes are followed automatically)
+// ============================================================================
+const string NY = "America/New_York"
+const int DAY_MS = 86400000
+
+// The market day starts at 17:00 New York. Closed at weekends, on 25 December and on 1 January.
+f_marketOpen(int t) =>
+    int shifted = t + 7 * 3600000
+    int wd = dayofweek(shifted, NY)
+    int mo = month(shifted, NY)
+    int dd = dayofmonth(shifted, NY)
+    wd != dayofweek.saturday and wd != dayofweek.sunday and not (mo == 12 and dd == 25) and not (mo == 1 and dd == 1)
+
+f_inSession(int t, string tz, int openHour, int closeHour) =>
+    int h = hour(t, tz)
+    int wd = dayofweek(t, tz)
+    wd != dayofweek.saturday and wd != dayofweek.sunday and h >= openHour and h < closeHour and f_marketOpen(t)
+
+f_inRollover(int t) =>
+    int m = hour(t, NY) * 60 + minute(t, NY)
+    m >= 1015 and m < 1080 and f_marketOpen(t)
+
+// Next time this session opens (wantOpen) or closes after t. Steps by quarter hour, which every clock change respects.
+f_nextChange(int t, string tz, int openHour, int closeHour) =>
+    int step = 900000
+    int q = t - t % step
+    bool state = f_inSession(t, tz, openHour, closeHour)
+    int found = na
+    for i = 1 to 600
+        if f_inSession(q + i * step, tz, openHour, closeHour) != state
+            found := q + i * step
+            break
+    found
+
+f_left(int ms) =>
+    int m = math.max(1, math.ceil(ms / 60000.0))
+    int d = math.floor(m / 1440)
+    int h = math.floor(m % 1440 / 60)
+    d > 0 ? str.tostring(d) + "d " + str.tostring(h) + "h" : h > 0 ? str.tostring(h) + "h " + str.tostring(m % 60) + "m" : str.tostring(m) + "m"
+
+// ============================================================================
+// 4. SESSION RANGES (shown in pips for forex, gold and silver, and in points for the rest)
+// ============================================================================
+bool usable = timeframe.isintraday and timeframe.in_seconds() <= 3600
+
+bool isGold = str.startswith(syminfo.ticker, "XAU") or syminfo.ticker == "GOLD"
+bool isSilver = str.startswith(syminfo.ticker, "XAG") or syminfo.ticker == "SILVER"
+float unitSize = isGold ? 0.1 : isSilver ? 0.01 : syminfo.type == "forex" ? (syminfo.currency == "JPY" or syminfo.currency == "INR" ? 0.01 : 0.0001) : 1.0
+string unitName = isGold or isSilver or syminfo.type == "forex" ? "pips" : "points"
+
+type Session
+    float hi = na
+    float lo = na
+    int day = na
+    bool live = false
+    box frame = na
+    line mid = na
+    array<float> past
+
+f_track(Session s, bool inside, string tz, string name, color tint, bool draw) =>
+    int key = year(time, tz) * 10000 + month(time, tz) * 100 + dayofmonth(time, tz)
+    bool starts = inside and (not s.live or key != s.day)
+    if s.live and (not inside or starts)
+        array.push(s.past, s.hi - s.lo)
+        if array.size(s.past) > keepRanges
+            array.shift(s.past)
+        s.live := false
+    if starts
+        s.live := true
+        s.day := key
+        s.hi := high
+        s.lo := low
+        s.frame := draw ? box.new(time, high, time_close, low, xloc = xloc.bar_time, border_color = color.new(tint, 35), bgcolor = color.new(tint, 93), text = name, text_size = size.small, text_color = color.new(tint, 10), text_halign = text.align_left, text_valign = text.align_top) : na
+        s.mid := draw and showMid ? line.new(time, (high + low) / 2, time_close, (high + low) / 2, xloc = xloc.bar_time, color = color.new(tint, 20), style = line.style_dashed) : na
+    else if inside
+        s.hi := math.max(s.hi, high)
+        s.lo := math.min(s.lo, low)
+        if not na(s.frame)
+            box.set_top(s.frame, s.hi)
+            box.set_bottom(s.frame, s.lo)
+            box.set_right(s.frame, time_close)
+        if not na(s.mid)
+            line.set_xy1(s.mid, box.get_left(s.frame), (s.hi + s.lo) / 2)
+            line.set_xy2(s.mid, time_close, (s.hi + s.lo) / 2)
+    starts
+
+var Session syd = Session.new(past = array.new<float>())
+var Session tok = Session.new(past = array.new<float>())
+var Session lon = Session.new(past = array.new<float>())
+var Session nyo = Session.new(past = array.new<float>())
+
+bool inSyd = usable and f_inSession(time, "Australia/Sydney", 7, 16)
+bool inTok = usable and f_inSession(time, "Asia/Tokyo", 9, 18)
+bool inLon = usable and f_inSession(time, "Europe/London", 8, 17)
+bool inNyo = usable and f_inSession(time, NY, 8, 17)
+bool inBoth = inLon and inNyo
+bool inRoll = usable and f_inRollover(time)
+
+bool sydStart = f_track(syd, inSyd, "Australia/Sydney", "Sydney", #7C8CA0, showBoxes and showSyd)
+bool tokStart = f_track(tok, inTok, "Asia/Tokyo", "Tokyo", #C9D1DA, showBoxes and showTok)
+bool lonStart = f_track(lon, inLon, "Europe/London", "London", #FFD48A, showBoxes and showLon)
+bool nyoStart = f_track(nyo, inNyo, NY, "New York", GOLD, showBoxes and showNyo)
+
+bgcolor(showOverlap and inBoth ? color.new(GOLD, 90) : na, title = "London and New York overlap")
+bgcolor(showRoll and inRoll ? color.new(RED, 88) : na, title = "Spreads often widen")
+
+// ============================================================================
+// 5. PANEL
+// ============================================================================
+string pos = switch panelPos
+    "Top right" => position.top_right
+    "Bottom right" => position.bottom_right
+    "Top left" => position.top_left
+    => position.bottom_left
+var table panel = table.new(pos, 4, 8, bgcolor = INK, border_width = 1, border_color = CARD, frame_width = 1, frame_color = GOLD)
+
+f_cell(int c, int r, string txt, color col, string align) =>
+    table.cell(panel, c, r, txt, text_color = col, bgcolor = r <= 1 ? CARD : INK, text_size = size.small, text_halign = align)
+
+f_units(float move) =>
+    str.tostring(move / unitSize, move / unitSize >= 100 ? "#" : "#.#")
+
+f_row(int r, string name, Session s, string tz, int openHour, int closeHour) =>
+    bool isOpen = f_inSession(timenow, tz, openHour, closeHour)
+    int change = f_nextChange(timenow, tz, openHour, closeHour)
+    float average = array.size(s.past) > 0 ? array.avg(s.past) : na
+    f_cell(0, r, name, isOpen ? TEXT : MUTED, text.align_left)
+    f_cell(1, r, na(change) ? "Closed" : (isOpen ? "Closes in " : "Opens in ") + f_left(change - timenow) + ", " + str.format_time(change, "HH:mm", viewTz), isOpen ? GREEN : MUTED, text.align_left)
+    float used = not na(average) and average > 0 ? (s.hi - s.lo) / average * 100 : na
+    string rangeText = na(s.hi) ? "-" : f_units(s.hi - s.lo) + (na(average) ? "" : " / " + f_units(average)) + " " + unitName
+    f_cell(2, r, rangeText, s.live ? TEXT : MUTED, text.align_right)
+    f_cell(3, r, na(used) ? "-" : str.tostring(math.round(used)) + "%", not s.live ? MUTED : used >= 100 ? RED : used >= 75 ? GOLD : GREEN, text.align_right)
+
+if barstate.islast and showPanel
+    table.clear(panel, 0, 0, 3, 7)
+    if not usable
+        f_cell(0, 0, "Use a chart of 1 hour or less", GOLD, text.align_left)
+    else
+        bool lonNow = f_inSession(timenow, "Europe/London", 8, 17)
+        bool nyoNow = f_inSession(timenow, NY, 8, 17)
+        string state = not f_marketOpen(timenow) ? "Forex is closed" : f_inRollover(timenow) ? "Spreads often widen now" : lonNow and nyoNow ? "Usually the busiest hours" : "Forex is open"
+        color stateCol = f_inRollover(timenow) ? RED : lonNow and nyoNow ? GOLD : TEXT
+        f_cell(0, 0, PANEL_TITLE, GOLD, text.align_left)
+        table.merge_cells(panel, 0, 0, 3, 0)
+        f_cell(0, 1, "Session", MUTED, text.align_left)
+        f_cell(1, 1, "Status (" + viewTz + ")", MUTED, text.align_left)
+        f_cell(2, 1, "Range / average", MUTED, text.align_right)
+        f_cell(3, 1, "Used", MUTED, text.align_right)
+        f_row(2, "Sydney", syd, "Australia/Sydney", 7, 16)
+        f_row(3, "Tokyo", tok, "Asia/Tokyo", 9, 18)
+        f_row(4, "London", lon, "Europe/London", 8, 17)
+        f_row(5, "New York", nyo, NY, 8, 17)
+        f_cell(0, 6, "Now", MUTED, text.align_left)
+        f_cell(1, 6, state, stateCol, text.align_left)
+
+// ============================================================================
+// 6. ALERTS AND VALUES OTHER SCRIPTS CAN READ
+// ============================================================================
+alertcondition(sydStart, "Sydney opens", "Sydney session open on {{ticker}}")
+alertcondition(tokStart, "Tokyo opens", "Tokyo session open on {{ticker}}")
+alertcondition(lonStart, "London opens", "London session open on {{ticker}}")
+alertcondition(nyoStart, "New York opens", "New York session open on {{ticker}}")
+alertcondition(inBoth and not inBoth[1], "Overlap starts", "London and New York are both open on {{ticker}}")
+alertcondition(inRoll and not inRoll[1], "Spreads may widen", "End of the New York day on {{ticker}}. Spreads may widen.")
+
+plot(inBoth ? 1 : 0, "Overlap (1 or 0)", display = display.data_window)
+plot(inRoll ? 1 : 0, "Rollover (1 or 0)", display = display.data_window)
+plot(lon.hi, "London high", display = display.data_window)
+plot(lon.lo, "London low", display = display.data_window)
+plot(array.size(lon.past) > 0 ? array.avg(lon.past) / unitSize : na, "London average range", display = display.data_window)

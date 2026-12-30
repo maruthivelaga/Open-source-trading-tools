@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trading Psychology Test: Free 3-Minute Discipline Score | TradingMonsterAI</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'self'">
+  <meta name="description" content="Free trading psychology test. Get your discipline score out of 100, find the habit that costs you most, and check if you do what you say. Private, no sign-up.">
+  <meta name="theme-color" content="#0D1015">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Trading Psychology Test: Free 3-Minute Discipline Score | TradingMonsterAI">
+  <meta property="og:description" content="Free trading psychology test. Get your discipline score out of 100, find the habit that costs you most, and check if you do what you say. Private, no sign-up.">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="panel">
+  <h1 class="sr">Trading psychology test</h1>
+  <header class="top">
+    <a id="logo" class="logo" target="_blank" rel="noopener"><img src="icons/logo.png" alt="TradingMonsterAI website" height="20"></a>
+    <b class="title">Psychology Score</b>
+    <button id="pin" class="btn quiet" type="button" title="Keep this open beside your chart" hidden>Pin to side</button>
+  </header>
+  <nav class="tabs" aria-label="Pages"><button type="button" data-tab="score">My score</button><button type="button" data-tab="today">Today</button><button type="button" data-tab="progress">Progress</button></nav>
+
+  <main>
+    <div class="view" id="v-score">
+      <section class="card" id="intro">
+        <h2>How disciplined is your trading?</h2>
+        <p>20 short statements, about 3 minutes. Answer for your last month of trading, or your last 20 trades. Say what you really did, not what you wanted to do.</p>
+        <div class="row"><button type="button" class="btn primary" id="begin">Start the test</button><button type="button" class="btn quiet" id="backToResult" hidden>Back to my result</button></div>
+        <p class="hint">Your answers stay in this browser.</p>
+      </section>
+      <section class="card" id="question" hidden>
+        <div class="count"><span id="qNo"></span><button type="button" class="btn quiet" id="qBack">Back</button></div>
+        <div class="bar"><i id="qBar"></i></div>
+        <p class="qtext" id="qText" tabindex="-1"></p>
+        <div class="answers" id="answers"></div>
+      </section>
+      <div class="view" id="result" hidden>
+        <section class="card">
+          <div class="score"><svg viewBox="0 0 100 100" role="img" id="ring" aria-label=""><circle class="ring" cx="50" cy="50" r="42"/><circle class="fillring" id="ringFill" cx="50" cy="50" r="42" transform="rotate(-90 50 50)"/><text id="ringText" x="50" y="60" text-anchor="middle"></text></svg>
+            <div><b id="band"></b><p id="change" class="hint"></p></div></div>
+          <p id="careless" class="msg" hidden>You gave the same answer to every statement. Some are good habits and some are bad ones, so this score is not reliable.</p>
+          <div id="areas"></div>
+        </section>
+        <section class="help" id="care" hidden><b>Please look after yourself first.</b> Some of your answers suggest that trading may be causing harm. Taking a break is a good decision. You can talk to someone free and in private: <a id="careLink" target="_blank" rel="noopener">find support</a>.</section>
+        <section class="card" id="fix">
+          <h2>Fix one thing first: <span id="weakName"></span></h2>
+          <p class="hint" id="weakWhy"></p>
+          <div id="plans"></div>
+          <label for="planText">Or write your own, starting with “If…”</label>
+          <input id="planText" type="text" maxlength="200" autocomplete="off">
+          <div class="row"><button type="button" class="btn primary" id="savePlan">Use this plan</button></div>
+        </section>
+        <div class="row fill"><button type="button" class="btn" id="copyScore">Copy result</button><button type="button" class="btn" id="saveCard">Save as picture</button><button type="button" class="btn" id="again">Take it again</button></div>
+        <p class="hint">Sharing shows only your score and areas. Take the test again after about a month to see a real change.</p>
+      </div>
+    </div>
+
+    <div class="view" id="v-today" hidden>
+      <section class="card hero" id="hero" aria-live="polite">
+        <strong id="state"></strong>
+        <p id="stateBig" class="big" hidden></p>
+        <p id="stateText"></p>
+        <ul id="tips" class="tips" hidden></ul>
+        <p id="planLine" class="planline" hidden></p>
+      </section>
+      <section class="card" id="pre">
+        <h2>1. Before I trade</h2>
+        <div id="preList"></div>
+        <div class="row" id="preDone" hidden><button type="button" class="btn quiet" id="preAgain">Check again</button></div>
+      </section>
+      <section class="card" id="during">
+        <h2>2. While I trade</h2>
+        <div class="count"><span id="tradeCount"></span><span id="lossCount"></span></div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <div class="row fill"><button type="button" class="btn" data-trade="W">Won</button><button type="button" class="btn" data-trade="L">Lost</button><button type="button" class="btn" data-trade="E">Break-even</button><button type="button" class="btn quiet" id="undo">Undo</button></div>
+        <p class="hint" id="breakHint"></p>
+        <div class="row"><button type="button" class="btn quiet" id="endBreak" hidden>End the break now</button></div>
+      </section>
+      <section class="card" id="post">
+        <h2>3. After I trade</h2>
+        <p id="postHint" class="hint" hidden>Some answers are filled in from the trades you tapped. Change them if they are wrong.</p>
+        <div id="postList"></div>
+        <div class="ask"><span>My day ended (you can skip this)</span><div class="seg" id="resultSeg" role="group" aria-label="My day ended"><button type="button" data-result="up">Up</button><button type="button" data-result="even">Even</button><button type="button" data-result="down">Down</button></div></div>
+        <div class="row"><button type="button" class="btn primary" id="savePost">Save my day</button><button type="button" class="btn quiet" id="noTrades">I did not trade today</button></div>
+        <p id="postMsg" class="msg" role="status"></p>
+      </section>
+    </div>
+
+    <div class="view" id="v-progress" hidden>
+      <div class="stats"><div><b id="stDays"></b>days saved</div><div><b id="stKept"></b>rules kept, last 30</div><div><b id="stStreak"></b>perfect days in a row</div></div>
+      <section class="card">
+        <h2>What I say and what I do</h2>
+        <p id="gapText"></p>
+        <div id="gaps"></div>
+      </section>
+      <section class="card">
+        <h2>Does keeping my rules pay?</h2>
+        <p id="paysText"></p>
+      </section>
+      <section class="card">
+        <div class="count"><button type="button" class="btn quiet" id="mPrev" aria-label="Earlier month">‹</button><b id="mName"></b><button type="button" class="btn quiet" id="mNext" aria-label="Later month">›</button></div>
+        <div class="month" id="month"></div>
+        <div class="key" aria-hidden="true"><span><i class="full"></i>All rules kept</span><span><i class="part"></i>Most kept</span><span><i class="low"></i>Less than half</span></div>
+        <p id="dayInfo" class="hint" role="status"></p>
+      </section>
+      <div class="row fill"><button type="button" class="btn" id="csv">Download CSV</button><button type="button" class="btn" id="wipe">Delete everything</button></div>
+    </div>
+
+    <details class="drawer" id="limits">
+      <summary>My limits <span class="sum" id="limitSum"></span></summary>
+      <div class="grid two">
+        <div><label for="maxTrades">Most trades in a day</label><input id="maxTrades" type="number" min="1" max="100"></div>
+        <div><label for="maxLosses">Stop after losses in a row</label><input id="maxLosses" type="number" min="1" max="100"></div>
+        <div><label for="breakMin">Break after a loss (minutes)</label><input id="breakMin" type="number" min="1" max="240"></div>
+        <div><label for="start">My trading day starts at</label><select id="start"></select></div>
+      </div>
+      <p class="hint">If you trade past midnight, choose a later start so one session stays on one day.</p>
+      <label class="check" id="badgeBox" hidden><input type="checkbox" id="badge">Show breaks and limits on the toolbar icon</label>
+    </details>
+    <details class="drawer" id="reminders">
+      <summary>Reminders <span class="sum" id="remindSum"></span></summary>
+      <label class="check"><input type="checkbox" id="remind">Remind me from Monday to Friday</label>
+      <div class="grid two">
+        <div><label for="preAt">Check before trading</label><input id="preAt" type="time"></div>
+        <div><label for="postAt">Save my day</label><input id="postAt" type="time"></div>
+      </div>
+      <p id="alertMsg" class="msg" role="status"></p>
+      <div class="row"><button type="button" class="btn primary" id="allow" hidden>Allow notifications</button></div>
+    </details>
+    <details class="drawer" id="based">
+      <summary>What this is based on</summary>
+      <p class="hint">The statements and score levels are our own. The areas come from research on private traders and on habits. This is a tool for reflection. It is not a medical or psychological test, and a high score does not mean you will make money.</p>
+      <ul class="sources" id="sources"></ul>
+    </details>
+
+    <section class="about">
+      <h2>What is a trading psychology score?</h2>
+      <p>It turns your trading habits into a number from 0 to 100. This test covers five areas: following your plan, handling losses, patience, staying calm, and reviewing your trades.</p>
+      <h2>What is revenge trading?</h2>
+      <p>Entering again quickly after a loss to win the money back. These trades are often rushed and too big. A short break after every loss is a simple way to stop it.</p>
+      <h2>What is FOMO in trading?</h2>
+      <p>FOMO is the fear of missing out. It makes traders jump into a move late, often just before price turns back.</p>
+      <h2>How can I become more disciplined?</h2>
+      <p>Fix one habit at a time. Write a plan that starts with "If", such as: "If I lose a trade, then I leave the screen for 15 minutes." Then check every day if you kept it.</p>
+    </section>
+
+    <footer class="foot">
+      <a href="privacy.html">Privacy policy</a>
+      <a id="siteLink" target="_blank" rel="noopener" hidden></a>
+      <span>For education only, not financial or medical advice. If trading feels out of control, <a id="helpLink" target="_blank" rel="noopener">free support is available</a>.</span>
+    </footer>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="brand.js"></script>
+  <script src="content.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

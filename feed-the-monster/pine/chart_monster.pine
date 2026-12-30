@@ -1,0 +1,118 @@
+// This Pine Script(R) code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+// A small monster that watches the chart with you. Its face shows when the moment is risky: after a loss, late in a move, or after a sudden big candle.
+indicator("Chart Monster", overlay = true)
+
+PANEL_TITLE = "Chart Monster"
+
+// ---------- settings ----------
+string G1 = "My rules"
+string ruleA = input.string("Only trades from my plan", "Rule 1", group = G1)
+string ruleB = input.string("Small, fixed risk", "Rule 2", group = G1)
+string ruleC = input.string("Never move the stop away", "Rule 3", group = G1)
+string G2 = "Today (you type these)"
+int tradesNow = input.int(0, "Trades taken today", 0, group = G2, tooltip = "The script cannot see your account. Set this back to 0 on a new day.")
+int tradesMax = input.int(3, "Most trades in a day", 1, group = G2)
+bool breakOn = input.bool(false, "I just lost a trade", group = G2)
+int lossTime = input.time(timestamp("01 Jan 2027 00:00 +0000"), "Time of the loss", group = G2)
+int breakMin = input.int(15, "Break after a loss (minutes)", 1, 240, group = G2)
+string G3 = "What makes it nervous"
+int farAt = input.int(90, "Late in a move: further from average than this % of recent bars", 50, 99, group = G3)
+float bigAt = input.float(2.5, "Sudden candle: this many times the usual size", 1.2, 10.0, 0.1, group = G3)
+int fullAt = input.int(100, "Day is stretched: % of the usual daily range", 50, 300, group = G3)
+string G4 = "Display"
+string posIn = input.string("Top right", "Position", ["Top right", "Top left", "Bottom right", "Bottom left"], group = G4)
+string sizeIn = input.string("Small", "Size", ["Tiny", "Small", "Normal"], group = G4)
+bool showFace = input.bool(true, "Show the monster", group = G4)
+
+// ---------- reading the chart ----------
+float usual = ta.atr(14)
+float away = math.abs(close - ta.sma(close, 20)) / usual
+float farRank = ta.percentrank(away, 500)
+float calmRank = ta.percentrank(usual, 500)
+bool bigBar = ta.tr(true) >= bigAt * nz(usual[1], usual)
+
+var float dayHigh = na
+var float dayLow = na
+var array<float> ranges = array.new<float>()
+bool newDay = timeframe.change("1D")
+if newDay and not na(dayHigh)
+    array.push(ranges, dayHigh - dayLow)
+    if array.size(ranges) > 20
+        array.shift(ranges)
+dayHigh := newDay or na(dayHigh) ? high : math.max(dayHigh, high)
+dayLow := newDay or na(dayLow) ? low : math.min(dayLow, low)
+float used = timeframe.isintraday and array.size(ranges) >= 5 ? (dayHigh - dayLow) / array.avg(ranges) * 100 : na
+
+// ---------- mood, the most important first ----------
+int left = breakOn ? math.ceil((lossTime + breakMin * 60000 - timenow) / 60000) : 0
+bool resting = breakOn and left > 0 and left <= breakMin
+int mood = tradesNow >= tradesMax ? 6 : resting ? 5 : bigBar ? 4 : nz(farRank) >= farAt ? 3 : nz(used) >= fullAt ? 2 : not na(calmRank) and calmRank <= 10 ? 1 : 0
+int turn = dayofmonth % 3
+string title = switch mood
+    6 => "Done for today"
+    5 => "Break time"
+    4 => "Whoa, big candle"
+    3 => "Do not chase"
+    2 => "The day is stretched"
+    1 => "Sleepy market"
+    => "All calm"
+string line1 = switch mood
+    6 => str.tostring(tradesNow) + " of " + str.tostring(tradesMax) + " trades used"
+    5 => str.tostring(left) + " min left. Step away"
+    4 => "Wait for the next bar to close"
+    3 => "Price is far from its average"
+    2 => str.tostring(used, "0") + "% of a usual day used"
+    1 => "Waiting is a position too"
+    => turn == 0 ? ruleA : turn == 1 ? ruleB : ruleC
+
+// ---------- its face ----------
+string eyes1 = switch mood
+    6 => "🟨🟨🟨🟨🟨🟨🟨🟨🟨"
+    5 => "🟨🟨🟨🟨🟨🟨🟨🟨🟨"
+    4 => "🟨⬜⬜🟨🟨🟨⬜⬜🟨"
+    3 => "🟨🟫🟫🟨🟨🟨🟫🟫🟨"
+    1 => "🟨🟨🟨🟨🟨🟨🟨🟨🟨"
+    => "🟨⬜⬛🟨🟨🟨⬜⬛🟨"
+string eyes2 = switch mood
+    6 => "🟨🟫🟫🟨🟨🟨🟫🟫🟨"
+    5 => "🟨🟫🟫🟨🟨🟨🟫🟫🟨"
+    4 => "🟨⬜⬛🟨🟨🟨⬛⬜🟨"
+    3 => "🟨⬜⬛🟨🟨🟨⬜⬛🟨"
+    2 => "🟨🟫🟫🟨🟨🟨🟫🟫🟨"
+    1 => "🟨🟫🟫🟨🟨🟨🟫🟫🟨"
+    => "🟨⬜⬛🟨🟨🟨⬜⬛🟨"
+string mouth1 = switch mood
+    4 => "🟨🟨🟨🟥🟥🟥🟨🟨🟨"
+    3 => "🟨🟨🟥🟥🟥🟥🟥🟨🟨"
+    2 => "🟨🟨🟨🟨🟨🟨🟨🟨🟨"
+    1 => "🟨🟨🟨🟨🟨🟨🟨🟨🟨"
+    => "🟨🟥🟨🟨🟨🟨🟨🟥🟨"
+string mouth2 = switch mood
+    4 => "🟨🟨🟨🟥🟥🟥🟨🟨🟨"
+    3 => "🟨🟥🟨🟨🟨🟨🟨🟥🟨"
+    2 => "🟨🟨🟥🟥🟥🟥🟥🟨🟨"
+    1 => "🟨🟨🟨🟥🟥🟨🟨🟨🟨"
+    => "🟨🟨🟥🟥🟥🟥🟥🟨🟨"
+string face = "⬛⬜⬛⬛⬛⬛⬛⬜⬛\n⬛🟨🟨🟨🟨🟨🟨🟨⬛\n🟨🟨🟨🟨🟨🟨🟨🟨🟨\n" + eyes1 + "\n" + eyes2 + "\n🟨🟨🟨🟨🟫🟨🟨🟨🟨\n" + mouth1 + "\n" + mouth2 + "\n⬛🟨🟨🟨🟨🟨🟨🟨⬛\n⬛🟧🟧⬛⬛⬛🟧🟧⬛"
+
+string anchor = switch posIn
+    "Top left" => position.top_left
+    "Bottom right" => position.bottom_right
+    "Bottom left" => position.bottom_left
+    => position.top_right
+string faceSize = sizeIn == "Tiny" ? size.tiny : sizeIn == "Normal" ? size.normal : size.small
+color tint = mood >= 5 ? #FF7B7B : mood >= 2 ? #F59E0B : #10B981
+var table panel = table.new(anchor, 1, 4, bgcolor = #0D1015, frame_color = #F59E0B, frame_width = 1)
+if barstate.islast
+    panel.cell(0, 0, PANEL_TITLE, text_color = #F59E0B, text_size = size.small)
+    if showFace
+        panel.cell(0, 1, face, text_size = faceSize)
+    panel.cell(0, 2, title, text_color = tint, text_size = size.normal)
+    panel.cell(0, 3, line1, text_color = #EDF1F5, text_size = size.small)
+
+plot(mood, "Mood (0 calm, 6 stop)", display = display.data_window)
+plot(farRank, "Distance from average, rank", display = display.data_window)
+plot(used, "Usual daily range used, %", display = display.data_window)
+alertcondition(mood == 3 and nz(mood[1]) != 3, "Do not chase", "Price is far from its average.")
+alertcondition(mood == 4 and nz(mood[1]) != 4, "Sudden big candle", "A candle much bigger than usual has appeared.")

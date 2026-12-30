@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feed the Monster: A Pet That Grows With Your Trading Discipline | TradingMonsterAI</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'self'">
+  <meta name="description" content="Hatch a furry 3D monster and help it grow by keeping your trading rules. Free, private, no account. It remembers you, calms you down and celebrates your festivals.">
+  <meta name="theme-color" content="#0D1015">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Feed the Monster: A Pet That Grows With Your Trading Discipline | TradingMonsterAI">
+  <meta property="og:description" content="Hatch a furry 3D monster and help it grow by keeping your trading rules. Free, private, no account. It remembers you, calms you down and celebrates your festivals.">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="panel">
+  <h1 class="sr">Feed the Monster</h1>
+  <header class="top">
+    <a id="logo" class="logo" target="_blank" rel="noopener"><img src="icons/logo.png" alt="TradingMonsterAI website" height="20"></a>
+    <nav id="tabs" class="tabs" aria-label="Pages" hidden>
+      <button type="button" data-tab="home">Monster</button><button type="button" data-tab="story">Our story<i id="dot" hidden></i></button><button type="button" data-tab="more">Settings</button>
+    </nav>
+    <button id="pin" class="btn quiet" type="button" title="Keep it open beside your chart" hidden>Pin</button>
+  </header>
+
+  <main>
+    <section id="home">
+      <div class="stage" id="stage">
+        <canvas id="canvas" role="img" aria-label="Your monster"></canvas>
+        <img id="still" src="icons/icon128.png" alt="Your monster" hidden>
+        <p class="bubble" id="bubble" role="status" hidden></p>
+        <div class="plate" id="plate" hidden><b id="plateName"></b><span id="plateAge"></span><div class="bar" id="growBar"><i></i></div><small id="growText"></small></div>
+        <div class="circle" id="circle" hidden><b id="breathText"></b><span id="breathLeft"></span></div>
+      </div>
+
+      <div id="invite" class="panel ask" hidden><b>Let me out! I can stand on the edge of your pages while you trade.</b><div class="chips"><button type="button" class="chip" data-live="all">Every website</button><button type="button" class="chip" data-live="charts">Only chart sites</button><button type="button" class="chip" id="inviteNo">Not now</button></div></div>
+
+      <div id="egg" class="panel" hidden>
+        <h2 class="big">Something is moving in there</h2>
+        <p class="hint">This egg is yours. Tap it a few times to help.</p>
+        <button type="button" class="btn primary wide" id="tapEgg">Tap the egg</button>
+      </div>
+
+      <form id="setup" class="panel" hidden>
+        <h2 id="born"></h2>
+        <div class="grid two"><div><label for="inName">Name your monster</label><input id="inName" type="text" maxlength="16" autocomplete="off" placeholder="Goldie"></div><div><label for="inYou">What should it call you?</label><input id="inYou" type="text" maxlength="20" autocomplete="off" placeholder="Optional"></div></div>
+        <fieldset><legend>Your rules. Each one shapes a part of its body.</legend><div id="setupRules"></div></fieldset>
+        <fieldset><legend>Which days do we celebrate together?</legend><div class="chips" id="setupFest"></div></fieldset>
+        <button class="btn primary wide">Start our story</button>
+      </form>
+
+      <div id="ask" class="panel ask" hidden><b id="askText"></b><div class="chips" id="askChips"></div></div>
+
+      <div id="day" class="panel" hidden>
+        <button type="button" class="btn primary wide" id="feed"></button>
+        <div class="grid two"><button type="button" class="btn" id="tempt">I am tempted</button><button type="button" class="btn" id="rest">I did not trade today</button></div>
+        <button type="button" class="link" id="forgot" hidden>I forgot yesterday</button>
+      </div>
+
+      <form id="meal" class="panel" hidden>
+        <h2 id="mealTitle"></h2>
+        <div id="mealRules"></div>
+        <div class="line"><span>How did you feel?</span><div class="chips" id="mealFeel"></div></div>
+        <label for="note" class="sr">One line about the day</label><input id="note" type="text" maxlength="300" autocomplete="off" placeholder="One line about the day (optional)">
+        <div class="grid two"><button type="button" class="btn" id="mealBack">Back</button><button class="btn primary" id="mealDone">Done</button></div>
+        <p class="hint" id="mealMsg" role="status"></p>
+      </form>
+
+      <div id="urge" class="panel" hidden>
+        <h2 id="urgeTitle">What do you want to do?</h2>
+        <div class="chips" id="urgeKinds"></div>
+        <p id="urgeSay" hidden></p><p class="hint" id="urgePast"></p>
+        <div class="grid two" id="urgeEnd" hidden><button type="button" class="btn primary" id="urgeWon">The feeling passed</button><button type="button" class="btn" id="urgeGave">I did it anyway</button></div>
+        <button type="button" class="link" id="urgeBack">Not now</button>
+      </div>
+
+      <div id="night" class="panel" hidden>
+        <p id="nightText"></p>
+        <div class="find" id="find" hidden><span id="findIcon" aria-hidden="true"></span><div><b id="findName"></b><p id="findText"></p><p class="hint" id="findSay"></p></div></div>
+        <div class="grid two"><button type="button" class="btn" id="edit">Change my answers</button><button type="button" class="btn" id="share">Share a picture</button></div>
+      </div>
+    </section>
+
+    <section id="story" hidden>
+      <div class="stats"><div><b id="sDays"></b><span id="sDaysText"></span></div><div><b id="sRun"></b><span>check-ins in a row</span></div><div><b id="sKept"></b><span>of rules kept</span></div><div><b id="sWins"></b><span id="sWinsText"></span></div></div>
+      <article class="card letter" id="letter" hidden><h2 id="letterTitle"></h2><div id="letterText"></div></article>
+      <div class="card"><h2>What its body says</h2><ul id="body" class="body"></ul></div>
+      <div class="card"><h2>Your discipline chart</h2><div class="chart"><canvas id="chart" role="img" aria-label="Your discipline chart"></canvas></div><p class="hint" id="chartNote"></p></div>
+      <div class="card" id="noticed" hidden><h2>What I noticed</h2><ul id="insights" class="plain"></ul></div>
+      <div class="card"><h2>Treasures from my dreams <small id="findCount"></small></h2><div id="shelf" class="shelf"></div><div class="find" id="shelfOpen" hidden><span aria-hidden="true"></span><div><b></b><p></p><p class="hint"></p></div></div><p class="hint" id="shelfNote"></p></div>
+      <div class="card"><h2>Your notes</h2><ul id="notes" class="plain"></ul></div>
+    </section>
+
+    <form id="more" hidden>
+      <div class="card" id="liveCard" hidden><h2>Live on my pages</h2><p class="hint" id="liveNote"></p>
+        <div class="chips"><button type="button" class="chip" data-live="all">Every website</button><button type="button" class="chip" data-live="charts">Only chart sites</button><button type="button" class="chip" data-live="">Off</button></div>
+        <div id="liveMore" hidden><p class="label gap">Size</p><div class="chips" id="liveSize"></div><p class="hint">Drag it to the left, right or bottom edge. Click it to feed it or talk.</p><button type="button" class="btn gap" id="liveBack" hidden>Hidden today. Bring it back</button><div id="liveOffBox" hidden><p class="label gap">Hidden on these sites. Tap to allow again.</p><div class="chips" id="liveOff"></div></div></div></div>
+      <div class="card"><h2>Names</h2><div class="grid two"><div><label for="setName">Monster</label><input id="setName" type="text" maxlength="16" autocomplete="off"></div><div><label for="setYou">You</label><input id="setYou" type="text" maxlength="20" autocomplete="off"></div></div>
+        <p class="label gap">Your birthday (optional)</p><div class="grid two"><select id="bMonth" aria-label="Birthday month"></select><select id="bDay" aria-label="Birthday day"></select></div></div>
+      <div class="card"><h2>Rules</h2><p class="hint">Change the words to fit your plan. Turn off what you do not need.</p><div id="setRules"></div></div>
+      <div class="card"><h2>Days we celebrate</h2><div class="chips" id="setFest"></div><p class="hint" id="nextFest"></p></div>
+      <div class="card" id="closetCard"><h2>Dress up</h2><div class="chips" id="closet"></div><p class="hint" id="closetNote"></p></div>
+      <div class="card"><h2>Reminders and sound</h2><label class="check" id="remindRow"><input type="checkbox" id="remind"><span>Remind me on weekday evenings</span></label><div class="grid two" id="remindTime"><div><label for="remindAt">Time</label><input id="remindAt" type="time"></div></div><label class="check"><input type="checkbox" id="sound"><span>Sounds</span></label>
+        <div class="grid two gap"><div><label for="start">My trading day starts at</label><select id="start"></select></div></div></div>
+      <div class="card"><h2>Keep it safe</h2><p class="hint">Your monster lives only in this browser. Save a copy so you never lose it.</p><div class="row"><button type="button" class="btn" id="save">Save a copy</button><button type="button" class="btn" id="load">Bring a copy back</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file"></div>
+        <button type="button" class="btn danger" id="reset">Start again with a new egg</button></div>
+      <footer class="foot"><a id="siteLink" target="_blank" rel="noopener" hidden></a><span>For education only, not financial advice. The monster cannot see your account: it believes what you tell it.</span><a id="help" href="https://www.gamblingtherapy.org/" target="_blank" rel="noopener">Trading feels out of control? Free help</a></footer>
+    </form>
+    <section class="about">
+      <h2>How does it work?</h2>
+      <p>You choose your trading rules. At the end of each day you tell your monster which ones you kept. Kept rules make it grow. Broken rules show on its body, and good days heal it again.</p>
+      <h2>Why a monster and not a score?</h2>
+      <p>Each rule shapes one body part. Revenge trades make its eyes red. Too many trades fill its belly. You see your weakest habit at a glance.</p>
+      <h2>Does it reward trading more?</h2>
+      <p>No. It grows from keeping rules, never from profit or from more trades. A weekday without a trade is a good day too.</p>
+      <h2>What if I break a rule or miss a day?</h2>
+      <p>Tell the truth and carry on. Honest check-ins still count, two missed weekdays a month are free, and your monster never dies or shrinks.</p>
+      <h2>Is my data private?</h2>
+      <p>Yes. Everything stays in your browser. There is no account.</p>
+    </section>
+    <p class="about"><a href="privacy.html">Privacy policy</a></p>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="brand.js"></script>
+  <script src="content.js"></script>
+  <script src="engine.js"></script>
+  <script src="monster.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

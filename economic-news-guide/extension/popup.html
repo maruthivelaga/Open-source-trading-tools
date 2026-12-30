@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Economic News Guide</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a id="logo" class="logo" target="_blank" rel="noopener"><img src="icons/logo.png" alt="TradingMonsterAI website" height="20"></a>
+    <b class="title">News Guide</b>
+    <span id="nowTime" class="nowtime"></span>
+    <button id="pin" class="btn quiet" type="button" title="Keep the guide open beside your chart" hidden>Pin to side</button>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-live="polite">
+      <div class="herotop">
+        <label class="sr" for="sym">Market</label>
+        <select id="sym"></select>
+        <strong id="state"></strong>
+      </div>
+      <p id="nextup" class="nextup"></p>
+      <p id="until" class="until"></p>
+      <p id="note" class="hint"></p>
+    </section>
+
+    <section id="notice" class="notices" hidden></section>
+
+    <section class="card" id="guide">
+      <h2><label class="sr" for="release">Release</label>What it usually means</h2>
+      <select id="release"></select>
+      <p id="what" class="hint"></p>
+      <div id="reads" class="seg wide" role="group" aria-label="Which number" hidden></div>
+      <div class="ways" id="ways">
+        <div><span>Above forecast</span><b id="wayUp"></b></div>
+        <div><span>Below forecast</span><b id="wayDown"></b></div>
+      </div>
+      <div class="grid two" id="numbers">
+        <div><label for="forecast">Forecast</label><input id="forecast" type="text" inputmode="text" autocomplete="off"></div>
+        <div><label for="actual">Actual result</label><input id="actual" type="text" inputmode="text" autocomplete="off"></div>
+      </div>
+      <div id="verdict" class="verdict" role="status" hidden><b></b><p></p></div>
+      <p class="hint">This is the usual first move, not a signal. News moves often reverse within minutes.</p>
+    </section>
+
+    <section class="card" id="checker">
+      <h2>Is my trade time safe?</h2>
+      <div class="grid two">
+        <div><label for="entry">I want to enter at</label><input id="entry" type="datetime-local"></div>
+        <div><label for="hold">And hold for</label><select id="hold"></select></div>
+      </div>
+      <div id="safe" class="verdict" role="status" hidden><b></b><p></p></div>
+    </section>
+
+    <section aria-label="Releases">
+      <div class="daybar">
+        <button type="button" class="btn quiet" id="prev" aria-label="Earlier week">‹</button>
+        <b id="week"></b>
+        <button type="button" class="btn quiet" id="next" aria-label="Later week">›</button>
+      </div>
+      <div class="filters">
+        <div class="seg" role="group" aria-label="Which markets"><button type="button" data-mine="1" id="mineBtn"></button><button type="button" data-mine="0">All</button></div>
+        <div class="seg" role="group" aria-label="Importance"><button type="button" data-show="3">High</button><button type="button" data-show="2">+ Medium</button><button type="button" data-show="1">+ Low</button></div>
+      </div>
+      <div id="list" class="list"></div>
+      <div class="key" aria-hidden="true"><span><i class="t3"></i>High impact</span><span><i class="t2"></i>Medium</span><span><i></i>Low</span></div>
+    </section>
+
+    <div class="row share">
+      <button type="button" class="btn" id="copy">Copy</button>
+      <button type="button" class="btn" id="copyDiscord">Discord</button>
+      <button type="button" class="btn" id="copyPost">Telegram / X</button>
+      <button type="button" class="btn" id="ics">Calendar file</button>
+    </div>
+    <p class="hint">Shares the week shown above. The calendar file opens in Google, Apple and Outlook calendars, with a reminder.</p>
+
+    <details class="drawer" id="rules">
+      <summary>My no-trade time <span class="sum" id="ruleSum"></span></summary>
+      <div class="seg wide" role="group" aria-label="Rule"><button type="button" data-rule="own">My own minutes</button><button type="button" data-rule="ftmo">FTMO funded account</button></div>
+      <div id="ownRule">
+        <div class="grid three">
+          <div><label for="before">Minutes before</label><input id="before" type="number" min="0" max="240" step="1"></div>
+          <div><label for="after">Minutes after</label><input id="after" type="number" min="0" max="240" step="1"></div>
+          <div><label for="min">For news that is</label><select id="min"><option value="3">High</option><option value="2">Medium or high</option><option value="1">Any</option></select></div>
+        </div>
+        <p class="hint">Other prop firms use different minutes and change them often. Copy yours from your firm's own rules page.</p>
+      </div>
+      <p id="ftmoRule" class="hint" hidden>No opening or closing from 2 minutes before to 2 minutes after the releases on FTMO's list, on affected symbols only. A stop loss or target that fills in that time also counts. It does not apply to Swing accounts, the Challenge or Verification. Read on 29 December 2026. <a href="https://ftmo.com/en/faq/can-i-trade-news/" target="_blank" rel="noopener">Check FTMO's current rule</a></p>
+    </details>
+
+    <details class="drawer" id="alerts">
+      <summary>Alerts <span class="sum" id="alertSum"></span></summary>
+      <label class="check"><input type="checkbox" id="alertOn">Tell me before news for my market</label>
+      <div class="grid two">
+        <div><label for="lead">How early</label><select id="lead"><option value="0">When it comes out</option><option value="2">2 minutes before</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select></div>
+        <div><label for="alertMin">For news that is</label><select id="alertMin"><option value="3">High</option><option value="2">Medium or high</option><option value="1">Any</option></select></div>
+      </div>
+      <p id="alertMsg" class="msg" role="status"></p>
+      <div class="row"><button type="button" class="btn primary" id="allow" hidden>Allow notifications</button><button type="button" class="btn" id="testAlert">Send a test alert</button></div>
+    </details>
+
+    <details class="drawer" id="add">
+      <summary>Add your own release <span class="sum" id="ownSum"></span></summary>
+      <p class="hint">For a speech, or a release this calendar does not have.</p>
+      <div class="grid two">
+        <div><label for="ownName">Name</label><input id="ownName" type="text" maxlength="60" autocomplete="off"></div>
+        <div><label for="ownCcy">Currency</label><select id="ownCcy"></select></div>
+        <div><label for="ownTime">Date and time</label><input id="ownTime" type="datetime-local"></div>
+        </div>
+      <div class="row"><button type="button" class="btn primary" id="ownAdd">Add</button></div>
+      <p id="ownMsg" class="msg" role="status"></p>
+      <div id="ownList"></div>
+    </details>
+
+    <details class="drawer" id="cover">
+      <summary>What this calendar covers</summary>
+      <p class="hint" id="coverNote"></p>
+      <ul class="cover" id="coverList"></ul>
+    </details>
+
+    <details class="drawer" id="settings">
+      <summary>Time settings <span class="sum" id="tzSum"></span></summary>
+      <div class="grid two">
+        <div><label for="tz">Time zone</label><select id="tz"></select></div>
+        <div><label for="fmt">Clock</label><select id="fmt"><option value="12">12-hour (6:30 pm)</option><option value="24">24-hour (18:30)</option></select></div>
+      </div>
+      <label class="check" id="badgeBox" hidden><input type="checkbox" id="badge">Show the countdown on the toolbar icon</label>
+    </details>
+
+    <footer class="foot">
+      <a id="siteLink" target="_blank" rel="noopener" hidden></a>
+      <span>Works offline, so dates that are moved later are not updated until the next version. Check important releases at their official source. For education only, not financial advice.</span>
+    </footer>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="brand.js"></script>
+  <script src="markets.js"></script>
+  <script src="calendar.js"></script>
+  <script src="engine.js"></script>
+  <script src="text.js"></script>
+  <script src="settings.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

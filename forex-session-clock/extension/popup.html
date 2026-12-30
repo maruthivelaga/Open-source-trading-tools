@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forex Session Clock</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a id="logo" class="logo" target="_blank" rel="noopener"><img src="icons/logo.png" alt="TradingMonsterAI website" height="20"></a>
+    <b class="title">Session Clock</b>
+    <span id="nowTime" class="nowtime"></span>
+    <button id="pin" class="btn quiet" type="button" title="Keep the clock open beside your chart" hidden>Pin to side</button>
+  </header>
+
+  <main>
+    <div class="seg wide" role="group" aria-label="What to show">
+      <button type="button" data-view="sessions">Sessions</button><button type="button" data-view="zones">Killzones and 9:30 open</button>
+    </div>
+    <section class="hero" id="hero" aria-live="polite">
+      <div class="herotop">
+        <label class="sr" for="sym">Market</label>
+        <select id="sym"></select>
+        <strong id="level"></strong>
+      </div>
+      <p id="opens" class="opens" hidden></p>
+      <p id="until" class="until"></p>
+      <p id="why" class="hint"></p>
+      <p id="best" class="best" hidden></p>
+      <p id="bell" class="best" hidden></p>
+      <a id="size" class="btn primary" target="_blank" rel="noopener" hidden>Size a trade for this session →</a>
+    </section>
+
+    <section class="plan" aria-label="Sessions on this day">
+      <div class="daybar">
+        <button type="button" class="btn quiet" id="prev" aria-label="Previous day">‹</button>
+        <b id="day"></b>
+        <button type="button" class="btn quiet" id="next" aria-label="Next day">›</button>
+        <button type="button" class="btn" id="live" hidden>Back to now</button>
+      </div>
+      <div id="rows"></div>
+      <div class="line"><span id="slideTime" class="slidetime"></span><input id="slide" type="range" min="0" step="5" aria-label="Look at another time of day"></div>
+      <div class="line"><span></span><div id="hours" class="hours" aria-hidden="true"></div></div>
+      <div id="legend" class="legend"></div>
+    </section>
+
+    <section id="notices" class="notices" aria-label="Good to know this week" hidden></section>
+
+    <details class="drawer" id="range">
+      <summary>Range used <span class="sum" id="rangeSum"></span></summary>
+      <div class="seg wide" id="rangeSeg" role="group" aria-label="Session"></div>
+      <div class="grid three">
+        <div><label for="rHigh">Session high</label><input id="rHigh" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="rLow">Session low</label><input id="rLow" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="rAvg" id="rAvgLabel">Average range</label><input id="rAvg" type="text" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div id="rMeter" class="meter" hidden><i></i></div>
+      <p id="rMsg" class="msg" role="status"></p>
+    </details>
+
+    <section aria-label="Coming up">
+      <h2>Coming up</h2>
+      <ol id="events" class="events"></ol>
+    </section>
+
+    <div class="row">
+      <button type="button" class="btn" id="copy">Copy times</button>
+      <button type="button" class="btn" id="copyDiscord">Discord</button>
+      <button type="button" class="btn" id="copyPost">Telegram / X</button>
+    </div>
+    <p class="hint">Discord shows each reader their own time. Telegram / X lists UTC, New York, London, India and Dubai times.</p>
+
+    <details class="drawer" id="alerts">
+      <summary>Alerts <span class="sum" id="alertSum"></span></summary>
+      <div id="alertList" class="checks"></div>
+      <div class="grid two">
+        <div><label for="lead">Tell me</label><select id="lead"><option value="0">When it happens</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option></select></div>
+        <div><label for="reset">Daily loss limit resets at</label><select id="reset"></select></div>
+      </div>
+      <p id="alertMsg" class="msg" role="status"></p>
+      <div class="row"><button type="button" class="btn primary" id="allow" hidden>Allow notifications</button><button type="button" class="btn" id="testAlert">Send a test alert</button></div>
+    </details>
+
+    <details class="drawer" id="settings">
+      <summary>Time settings <span class="sum" id="tzSum"></span></summary>
+      <div class="grid two">
+        <div><label for="tz">Time zone</label><select id="tz"></select></div>
+        <div><label for="fmt">Clock</label><select id="fmt"><option value="12">12-hour (6:30 pm)</option><option value="24">24-hour (18:30)</option></select></div>
+      </div>
+      <label class="check" id="badgeBox" hidden><input type="checkbox" id="badge">Show the open session on the toolbar icon</label>
+    </details>
+
+    <footer class="foot">
+      <a id="siteLink" target="_blank" rel="noopener" hidden></a>
+      <span>Works offline. Session times are the usual desk hours, because forex has no official ones. "Busiest" is the normal pattern, not a trading signal. Broker hours can differ, most of all around holidays.</span>
+    </footer>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="brand.js"></script>
+  <script src="markets.js"></script>
+  <script src="engine.js"></script>
+  <script src="text.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
