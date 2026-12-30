@@ -74,8 +74,8 @@ if in_list: body.append('</ul>')
 
 # Pine: a second copy with the website name in the panel, for sharing outside TradingView.
 clean = (root / 'pine' / 'pip_ruler.pine').read_text(encoding='utf-8')
-(root / 'pine' / 'pip_ruler_branded.pine').write_text('// For your website, Telegram and Discord. Do not publish this copy on TradingView: its rules ban website names.\n'
-    + one(clean, 'PANEL_TITLE = "Pip Ruler"', 'PANEL_TITLE = "TradingMonsterAI.com"'), encoding='utf-8')
+(root / 'store' / 'pip_ruler_branded.pine').write_text('// For your website, Telegram and Discord. Do not publish this copy on TradingView: its rules ban website names.\n'
+    + one(clean, 'PANEL_TITLE = "Pip Calculator"', 'PANEL_TITLE = "TradingMonsterAI.com"'), encoding='utf-8')
 
 pack = root / 'pip-calculator-extension.zip'
 with zipfile.ZipFile(pack, 'w', zipfile.ZIP_DEFLATED) as z:

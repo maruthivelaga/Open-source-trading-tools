@@ -98,3 +98,7 @@ Run all tests with `node --test tests/*.test.js`.
 - **Turning limit protection off lasts until the next trading day.**
 - **Broker settings are saved per account**, because two brokers can use different sizes for the same symbol.
 - **Uninstalling the extension deletes its saved data.** Export the trade log first.
+
+## TradingView script
+
+`pine/` holds the lot size calculator for TradingView with its own README and MIT license, ready to be a public GitHub repository. `store/TRADINGVIEW.md` has the text for publishing it on TradingView. `tests/pine.mjs` checks this script and the pip calculator's script; the top of that file shows how to run it.

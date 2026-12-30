@@ -6,7 +6,8 @@ Shows what one pip is worth, counts pips between two prices, and turns pips into
 |---|---|
 | `extension/` | The Chrome extension. **Only edit this copy.** |
 | `website/` | The same calculator as a website. Made by `build.py`. |
-| `pine/` | TradingView script: `pip_ruler.pine` to publish, `pip_ruler_branded.pine` to share yourself |
+| `pine/` | The TradingView script with its own README and MIT license, ready to be a public GitHub repository |
+| `store/TRADINGVIEW.md` | Text for publishing the script on TradingView. `store/pip_ruler_branded.pine` shows your website in the panel: share it yourself, never on TradingView |
 | `store/` | Chrome Web Store text and pictures |
 | `tests/` | Automatic checks |
 

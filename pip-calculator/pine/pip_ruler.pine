@@ -1,11 +1,24 @@
-// This Pine Script(R) code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// SPDX-License-Identifier: MIT
+// Released under the MIT License. Keep this notice in copies. The full text is in the LICENSE file.
 //@version=6
-// What one pip is worth on this chart, in your account currency at the current exchange rate, with a ruler between two prices.
-indicator("Pip Ruler", overlay = true)
+//
+// PIP CALCULATOR WITH A RULER
+// Shows what one pip is worth on this chart in your account currency, and measures the pips
+// and the money between two prices.
+//
+//   value of 1 pip = pip size x units in 1 lot x lots x exchange rate
+//   ruler result   = pips between the two prices x value of 1 pip
+//
+// It gives no trading signals and places no orders.
+indicator("Pip Calculator and Ruler", overlay = true)
 
-PANEL_TITLE = "Pip Ruler"
+// The title shown at the top of the panel.
+PANEL_TITLE = "Pip Calculator"
 
-// ---------- settings ----------
+// ============================================================================
+// 1. SETTINGS
+// ============================================================================
+
 string G1 = "My trade"
 float lots = input.float(1.0, "Lots", 0.0, step = 0.01, group = G1)
 string acct = input.string("USD", "My account is in", ["USD", "EUR", "GBP", "AED", "INR", "AUD", "CAD", "CHF", "NZD", "JPY"], group = G1)
@@ -19,7 +32,11 @@ float lotIn = input.float(0.0, "Units in 1 lot", 0.0, group = G3, tooltip = "Aut
 string G4 = "Display"
 string posIn = input.string("Top right", "Panel position", ["Top right", "Top left", "Bottom right", "Bottom left"], group = G4)
 
-// ---------- this chart ----------
+// ============================================================================
+// 2. WHAT IS ON THIS CHART
+// ============================================================================
+
+// Recognise the market from its type and name, to choose a sensible lot and pip size.
 string tk = str.upper(syminfo.ticker)
 bool share = syminfo.type == "stock" or syminfo.type == "fund" or syminfo.type == "futures"
 bool gold = not share and (str.contains(tk, "XAU") or str.contains(tk, "GOLD"))
@@ -28,19 +45,34 @@ bool oil = not share and (str.contains(tk, "OIL") or str.contains(tk, "WTI") or 
 bool isFx = syminfo.type == "forex" and not gold and not silver
 bool coin = syminfo.type == "crypto" and (str.startswith(tk, "BTC") or str.startswith(tk, "ETH"))
 bool index = syminfo.type == "index" or not share and (str.contains(tk, "US100") or str.contains(tk, "NAS100") or str.contains(tk, "US30") or str.contains(tk, "SPX") or str.contains(tk, "US500") or str.contains(tk, "US2000") or str.contains(tk, "GER40") or str.contains(tk, "DE40") or str.contains(tk, "UK100") or str.contains(tk, "JP225"))
-bool wide = syminfo.currency == "JPY" or syminfo.currency == "INR"
+bool wide = syminfo.currency == "JPY" or syminfo.currency == "INR" // quoted with fewer decimals
+
 float pip = pipIn > 0 ? pipIn : gold ? 0.1 : silver or oil ? 0.01 : isFx ? (wide ? 0.01 : 0.0001) : index or coin ? 1.0 : syminfo.mintick
 float lot = lotIn > 0 ? lotIn : gold ? 100.0 : silver ? 5000.0 : oil ? 1000.0 : isFx ? 100000.0 : syminfo.pointvalue
 string word = isFx or gold or silver ? "pip" : share ? "tick" : "point"
 
-float rate = syminfo.currency == acct ? 1.0 : request.currency_rate(syminfo.currency, acct, ignore_invalid_currency = true)
+// Exchange rate from the market's currency to yours. TradingView supplies a daily rate.
+float dayRate = syminfo.currency == acct ? 1.0 : request.currency_rate(syminfo.currency, acct, ignore_invalid_currency = true)
+
+// When your account currency comes first in the pair (USDJPY on a USD account), the rate depends
+// on the price itself, so use the price where the profit or loss happens.
+rateAt(float price) =>
+    syminfo.basecurrency == acct and syminfo.currency != acct ? 1.0 / price : dayRate
+
+float rate = rateAt(close)
 float pipValue = pip * lot * lots * rate
 
-// ---------- ruler ----------
+// ============================================================================
+// 3. RULER AND RANGES
+// ============================================================================
+
+// Both prices are needed. A move in the direction of your trade counts as positive.
 bool ruler = fromIn > 0 and toIn > 0
 int side = dirIn == "Buy" ? 1 : -1
 float pips = ruler ? math.round((toIn - fromIn) / pip * side, 2) : na
-float result = pips * pipValue
+float result = pips * pip * lot * lots * rateAt(toIn) // the money is made or lost at the exit price
+
+// How far price has moved today, and how far a usual bar moves.
 var float dayHigh = na
 var float dayLow = na
 bool newDay = timeframe.change("1D")
@@ -49,6 +81,11 @@ dayLow := newDay or na(dayLow) ? low : math.min(dayLow, low)
 float dayRange = dayHigh - dayLow
 float usual = ta.atr(14)
 
+// ============================================================================
+// 4. PANEL AND LINES
+// ============================================================================
+
+// Small amounts keep more decimals, so a tiny pip value never shows as 0.00.
 money(float v) =>
     float a = math.abs(v)
     string f = a >= 1 or a == 0 ? "#,##0.00" : a >= 0.01 ? "0.00##" : "0.00######"
@@ -68,10 +105,11 @@ var line top = na
 var line bottom = na
 var line link = na
 var label tag = na
+// Only the newest bar needs the panel, which keeps the script fast.
 if barstate.islast
     panel.clear(0, 0, 1, 7)
     panel.cell(0, 0, PANEL_TITLE, text_color = #F59E0B, text_halign = text.align_left, text_size = size.small)
-    panel.cell(1, 0, str.tostring(lots) + " lots", text_color = #EDF1F5, text_halign = text.align_right, text_size = size.small)
+    panel.cell(1, 0, str.tostring(lots) + (lots == 1 ? " lot" : " lots"), text_color = #EDF1F5, text_halign = text.align_right, text_size = size.small)
     row(1, "1 " + word + " (" + str.tostring(pip) + ")", na(pipValue) ? "No exchange rate" : money(pipValue), #F59E0B)
     row(2, "Price moves by 1.00", na(rate) ? "-" : money(lot * lots * rate))
     row(3, "Units in 1 lot", str.tostring(lot, "#,##0.##"))
@@ -90,6 +128,7 @@ if barstate.islast
         link := line.new(bar_index, fromIn, bar_index, toIn, color = c, style = line.style_arrow_right, width = 2)
         tag := label.new(bar_index, toIn, text_, color = #161B22, textcolor = c, style = label.style_label_left)
 
+// Exact values, readable in TradingView's Data Window.
 plot(pipValue, "Value of 1 pip", display = display.data_window)
 plot(pips, "Ruler pips", display = display.data_window)
 plot(result, "Ruler result", display = display.data_window)
